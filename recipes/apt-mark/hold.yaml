@@ -1,0 +1,20 @@
+command: apt-mark hold
+args: [packages...]
+min_args: 1
+what: It put packages on hold, so apt will not upgrade, remove, or install them on its own.
+undo: full
+steps:
+  - run: sudo apt-mark unhold {packages}
+    why: Take the packages off hold so apt can change them again
+source: https://manpages.debian.org/stable/apt/apt-mark.8.en.html
+examples:
+  - sudo apt-mark hold hello
+  - apt-mark hold nginx
+proof:
+  needs: sudo
+  setup: |
+    sudo apt-get update -qq
+    sudo apt-get install -y hello
+    sudo apt-mark unhold hello
+  check: |
+    ! apt-mark showhold | grep -qx hello
