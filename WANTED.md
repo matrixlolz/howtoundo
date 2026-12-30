@@ -25,7 +25,6 @@ If you are new here, start with the first group. A good contribution is a recipe
 - `gh release delete`
 - `git worktree add`
 - `git bisect start`
-- `git remote rename`
 - `ufw enable`
 
 ## Needs some experience
