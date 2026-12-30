@@ -1,0 +1,33 @@
+command: git submodule add
+value_flags: [-b, --branch, --name, --reference, --depth]
+args: [url, path]
+min_args: 1
+what: It cloned another repository into a folder and recorded it as a submodule.
+undo: full
+steps:
+  - run: git submodule deinit -f -- {path}
+    why: Unregister the submodule. This deletes the files in its folder, including edits you have not committed there
+  - run: git rm -f -- {path}
+    why: Remove the folder and its entry from .gitmodules
+  - run: test -s .gitmodules || git rm -f --ignore-unmatch -- .gitmodules
+    why: If that add created .gitmodules, remove the empty file it left behind
+  - run: rm -rf -- .git/modules/{path}
+    why: Delete the clone Git kept under .git/modules. Git does not remove that copy by itself
+caveat: Edits inside the new folder that you have not committed are deleted. If you already committed the submodule, these steps stage its removal. Commit that, or reset if you have not shared the commit.
+next_time: Add a submodule only when you mean to keep it. git submodule add writes the folder, .gitmodules and .git/modules before you commit.
+source: https://git-scm.com/docs/git-submodule
+examples:
+  - git submodule add https://github.com/example/lib.git lib
+  - git submodule add ../up lib
+proof:
+  run: git -c protocol.file.allow=always submodule add ../up lib
+  setup: |
+    git init -q
+    git commit -q --allow-empty -m first
+    git init -q ../up
+    git -C ../up commit -q --allow-empty -m lib
+  check: |
+    test ! -e lib
+    test ! -e .gitmodules
+    test ! -e .git/modules/lib
+    test -z "$(git status --porcelain)"
