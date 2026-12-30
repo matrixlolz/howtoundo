@@ -1,0 +1,25 @@
+command: git worktree add
+flags: [-d|--detach]
+args: [path]
+min_args: 1
+value_flags: [-b, -B, --reason]
+what: It added a linked worktree with a detached HEAD. It did not create a branch.
+undo: full
+steps:
+  - run: git worktree unlock -- {path} || true
+    why: Unlock the worktree if the add locked it. Git refuses to remove a locked worktree
+  - run: git worktree remove -- {path}
+    why: Remove the worktree folder. Git refuses if it has modified or untracked files
+caveat: Commits made on the detached HEAD are on no branch. Create a branch for them before removing the worktree, or they become hard to find.
+next_time: Add the worktree on a branch if you mean to keep commits made there.
+source: https://git-scm.com/docs/git-worktree
+examples:
+  - git worktree add --detach ../topic
+  - git worktree add -d ../topic
+proof:
+  setup: |
+    git init -q
+    git commit -q --allow-empty -m first
+  check: |
+    test "$(git worktree list --porcelain | grep -c '^worktree ')" = 1
+    test ! -e ../topic

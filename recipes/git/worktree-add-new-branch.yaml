@@ -1,0 +1,31 @@
+command: git worktree add
+flags: [-b]
+not_flags: [-B]
+args: [path]
+min_args: 1
+value_flags: [-b, --reason]
+what: It created a new branch and checked it out in a new linked worktree.
+undo: full
+steps:
+  - run: git worktree unlock -- {path} || true
+    why: Unlock the worktree if the add locked it. Git refuses to remove a locked worktree
+  - run: git worktree remove -- {path}
+    why: Remove the worktree folder. Git refuses if it has modified or untracked files
+  - run: git branch -d -- <branch>
+    why: Delete the branch that -b created. Git refuses if it has unmerged commits
+caveat: Commits made on the new branch stay in the repository. git branch -d refuses to delete them until they are merged.
+next_time: git worktree list shows the worktree, and git branch shows the new branch.
+source: https://git-scm.com/docs/git-worktree
+examples:
+  - git worktree add -b topic ../topic
+proof:
+  fill:
+    branch: |
+      echo topic
+  setup: |
+    git init -q
+    git commit -q --allow-empty -m first
+  check: |
+    test "$(git worktree list --porcelain | grep -c '^worktree ')" = 1
+    test -z "$(git branch --list topic)"
+    test ! -e ../topic

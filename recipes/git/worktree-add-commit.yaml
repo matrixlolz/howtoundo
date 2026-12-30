@@ -1,0 +1,26 @@
+command: git worktree add
+not_flags: [-b, -B, -d|--detach]
+args: [path, commit]
+min_args: 2
+value_flags: [--reason]
+what: It added a linked worktree at that commit or branch. It did not create a new branch.
+undo: full
+steps:
+  - run: git worktree unlock -- {path} || true
+    why: Unlock the worktree if the add locked it. Git refuses to remove a locked worktree
+  - run: git worktree remove -- {path}
+    why: Remove the worktree folder. The branch or commit it checked out stays. Git refuses if the folder has modified or untracked files
+caveat: Commits made in that worktree stay in the repository. If the worktree was detached, a commit that is on no branch can become hard to find. Create a branch for it before removing the worktree.
+next_time: git worktree list shows the extra worktrees you have added.
+source: https://git-scm.com/docs/git-worktree
+examples:
+  - git worktree add ../topic topic
+proof:
+  setup: |
+    git init -q
+    git commit -q --allow-empty -m first
+    git branch topic
+  check: |
+    test "$(git worktree list --porcelain | grep -c '^worktree ')" = 1
+    test -n "$(git branch --list topic)"
+    test ! -e ../topic
