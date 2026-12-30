@@ -1,0 +1,23 @@
+command: terraform state mv
+args: [source, destination]
+what: It moved a resource to a different address in Terraform state. The real resource was not changed.
+undo: full
+steps:
+  - run: terraform state mv {destination} {source}
+    why: Move the resource back to its original state address by reversing the two addresses
+  - run: terraform plan
+    why: Check that no changes are planned
+source: https://developer.hashicorp.com/terraform/cli/commands/state/mv
+examples:
+  - terraform state mv aws_s3_bucket.old aws_s3_bucket.new
+proof:
+  needs: terraform
+  run: |
+    terraform state mv terraform_data.logs terraform_data.archive
+  setup: |
+    echo 'resource "terraform_data" "logs" {}' > main.tf
+    terraform init -input=false >/dev/null
+    terraform apply -auto-approve >/dev/null
+    terraform state show -no-color terraform_data.logs | awk '/id/ {gsub(/"/, "", $3); print $3}' > ../id
+  check: |
+    terraform state show terraform_data.logs | grep -q "$(cat ../id)"

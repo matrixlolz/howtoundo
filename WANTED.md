@@ -36,7 +36,6 @@ If you are new here, start with the first group. A good contribution is a recipe
 - `git lfs track`
 - `kubectl patch`
 - `kubectl taint`
-- `terraform state mv`
 - `pacman -S`, `pacman -R` and `pacman -Syu`
 - `dnf install` (look at `dnf history undo`)
 - `apt upgrade`
