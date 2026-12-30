@@ -10,7 +10,7 @@ const HELP = `howtoundo: type the command you regret, get the way back.
   howtoundo "make && docker rm web"   quote it if it contains && ; | or >
   howtoundo --list [tool]             list every command it knows
   howtoundo --json <command>          machine-readable output
-  howtoundo --init bash|zsh|fish      print a shell function, "htu", that
+  howtoundo --init bash|zsh|fish|nu   print a shell function, "htu", that
                                       looks up the last command you ran
 
 It only prints advice. It never runs anything.
@@ -34,7 +34,7 @@ if (args[0] === '--version') {
   process.exit();
 }
 if (args[0] === '--init') {
-  if (!INIT[args[1]]) fail('Usage: howtoundo --init bash|zsh|fish');
+  if (!INIT[args[1]]) fail('Usage: howtoundo --init bash|zsh|fish|nu');
   console.log(INIT[args[1]]);
   process.exit();
 }

@@ -13,4 +13,11 @@ export const INIT = {
     howtoundo "$history[1]"
   end
 end`,
+  nu: `def --wrapped htu [...rest] {
+  if ($rest | is-empty) {
+    howtoundo (history | last | get command)
+  } else {
+    howtoundo ...$rest
+  }
+}`,
 };

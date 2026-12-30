@@ -59,6 +59,15 @@ Add one line to your shell's startup file. Then type `htu` right after a mistake
 | bash | `~/.bashrc` | `eval "$(howtoundo --init bash)"` |
 | zsh | `~/.zshrc` | `eval "$(howtoundo --init zsh)"` |
 | fish | `~/.config/fish/config.fish` | `howtoundo --init fish \| source` |
+| nu | `~/.config/nushell/config.nu` | `source ~/.config/nushell/htu.nu` |
+
+Nushell loads its setup from a file. Save the function first:
+
+```sh
+howtoundo --init nu > ~/.config/nushell/htu.nu
+```
+
+Then add the `source` line to `config.nu`.
 
 ### Use it from scripts and AI agents
 

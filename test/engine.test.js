@@ -138,6 +138,22 @@ test('the checker reports bad recipes', () => {
   for (const want of ['"caveat"', '{z}', 'does not match', 'unknown field "comand"', '"command" is missing']) assert.ok(errors.includes(want), want);
 });
 
+test('htu init prints a function for each supported shell', () => {
+  const run = (...a) => spawnSync(process.execPath, [fileURLToPath(new URL('../bin/howtoundo.js', import.meta.url)), ...a], { encoding: 'utf8' });
+  for (const shell of ['bash', 'zsh', 'fish', 'nu']) {
+    const result = run('--init', shell);
+    assert.equal(result.status, 0, shell);
+    assert.match(result.stdout, /htu/);
+  }
+  const nu = run('--init', 'nu');
+  assert.match(nu.stdout, /history/);
+  assert.match(nu.stdout, /howtoundo \.\.\.\$rest/);
+  const usage = run('--init', 'powershell');
+  assert.equal(usage.status, 2);
+  assert.match(usage.stderr, /bash\|zsh\|fish\|nu/);
+  assert.match(run('--help').stdout, /bash\|zsh\|fish\|nu/);
+});
+
 test('CLI exit codes and JSON', () => {
   const run = (...a) => spawnSync(process.execPath, [fileURLToPath(new URL('../bin/howtoundo.js', import.meta.url)), ...a], { encoding: 'utf8' });
   assert.equal(run('git', 'add', 'my file').status, 0);
