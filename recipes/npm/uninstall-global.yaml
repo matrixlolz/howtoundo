@@ -1,0 +1,24 @@
+command: npm uninstall
+flags: [-g|--global]
+args: [packages...]
+min_args: 1
+what: It removed packages from the global npm folder.
+undo: partial
+steps:
+  - run: npm install -g {packages}
+    why: Install the packages again. This gets the current latest version
+caveat: Global packages are not recorded in a lock file, and the uninstall does not print the version it removed. npm install -g may bring back a newer version. If you need the old one, install that version, as in npm install -g semver@7.5.0.
+next_time: npm ls -g --depth=0 shows the version before you remove a global package.
+source: https://docs.npmjs.com/cli/commands/npm-install/
+examples:
+  - npm uninstall -g typescript
+  - npm un -g typescript
+proof:
+  needs: network
+  setup: |
+    echo "prefix=$HOME/global" > ~/.npmrc
+    mkdir -p ~/global/lib
+    npm install -g semver
+  run: npm uninstall -g semver
+  check: |
+    test -e ~/global/lib/node_modules/semver
