@@ -1,0 +1,35 @@
+command: git worktree remove
+flags: [-f|--force]
+args: [path]
+min_args: 1
+what: It deleted a linked worktree, including modified and untracked files.
+undo: partial
+steps:
+  - run: git worktree add -- {path} <branch>
+    why: Create the worktree again on the branch it had checked out. The committed files come back. Git kept that branch
+  - run: git fsck --lost-found
+    why: Look in .git/lost-found/other for the contents of files that were staged and never committed
+caveat: Uncommitted edits and untracked files are gone. Git never stored edits you did not stage. Commits on the branch are safe. If the worktree was on a detached commit, add it back with git worktree add --detach and that commit.
+next_time: Leave out --force. Git then stops if the worktree still has modified or untracked files.
+source: https://git-scm.com/docs/git-worktree
+examples:
+  - git worktree remove --force ../topic
+  - git worktree remove -f ../topic
+proof:
+  setup: |
+    git init -q
+    echo kept > note.txt
+    git add note.txt
+    git commit -q -m first
+    git branch topic
+    git worktree add -q ../topic topic
+    echo staged-only > ../topic/staged.txt
+    git -C ../topic add staged.txt
+    echo loose > ../topic/loose.txt
+  fill:
+    branch: |
+      echo topic
+  check: |
+    test "$(cat ../topic/note.txt)" = kept
+    test "$(git -C ../topic branch --show-current)" = topic
+    grep -rqx staged-only .git/lost-found/other

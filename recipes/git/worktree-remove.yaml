@@ -1,0 +1,31 @@
+command: git worktree remove
+not_flags: [-f|--force]
+args: [path]
+min_args: 1
+what: It deleted a linked worktree folder. The branch and its commits stay.
+undo: full
+steps:
+  - run: git worktree add -- {path} <branch>
+    why: Create the worktree again on the branch it had checked out. Git kept that branch. git branch lists it
+caveat: Git refuses this remove when the worktree has modified or untracked files, so a remove that succeeded had no such files to lose. If the worktree was on a detached commit and not a branch, add it back with git worktree add --detach and that commit.
+next_time: git worktree list shows each worktree and its branch before you remove one.
+source: https://git-scm.com/docs/git-worktree
+examples:
+  - git worktree remove ../topic
+not_examples:
+  - git worktree remove --force ../topic
+  - git worktree remove -f ../topic
+proof:
+  setup: |
+    git init -q
+    echo kept > note.txt
+    git add note.txt
+    git commit -q -m first
+    git branch topic
+    git worktree add -q ../topic topic
+  fill:
+    branch: |
+      echo topic
+  check: |
+    test "$(cat ../topic/note.txt)" = kept
+    test "$(git -C ../topic branch --show-current)" = topic
