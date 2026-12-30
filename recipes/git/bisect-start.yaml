@@ -1,0 +1,25 @@
+command: git bisect start
+value_flags: [--term-new, --term-bad, --term-old, --term-good]
+what: It started a bisect, and Git may have checked out another commit to test.
+undo: full
+steps:
+  - run: git bisect reset
+    why: End the bisect and return to the branch or commit you were on when it started
+caveat: Git refuses the reset if local edits would be overwritten. Commit or stash them, then run git bisect reset again. Commits made while the bisect had you on a detached HEAD are left behind. Create a branch for them first if you want to keep them.
+next_time: When the search is over, run git bisect reset so later work is not left on a detached commit.
+source: https://git-scm.com/docs/git-bisect
+examples:
+  - git bisect start
+  - git bisect start HEAD HEAD~3
+proof:
+  setup: |
+    git init -q
+    git commit -q --allow-empty -m c1
+    git commit -q --allow-empty -m c2
+    git commit -q --allow-empty -m c3
+    git commit -q --allow-empty -m c4
+  run: git bisect start HEAD HEAD~3
+  check: |
+    test "$(git branch --show-current)" = main
+    test ! -e .git/BISECT_START
+    test -z "$(git status --porcelain)"
