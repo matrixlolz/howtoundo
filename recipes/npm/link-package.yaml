@@ -1,0 +1,24 @@
+command: npm link
+args: [package]
+min_args: 1
+what: It linked a globally linked package into this project's node_modules.
+undo: full
+steps:
+  - run: npm unlink {package}
+    why: Remove the link from this project. The global link stays
+caveat: This does not undo npm link with no package name. That form creates the global link. See howtoundo npm link.
+next_time: npm unlink removes the local link. npm uninstall -g removes the global one.
+source: https://docs.npmjs.com/cli/commands/npm-link/
+examples:
+  - npm link htu-link-pkg
+proof:
+  needs: network
+  setup: |
+    echo "prefix=$HOME/global" > ~/.npmrc
+    mkdir -p ~/global/lib ../pkg
+    printf '%s\n' '{"name":"htu-link-pkg","version":"1.0.0"}' > ../pkg/package.json
+    npm link ../pkg
+    npm init -y >/dev/null
+  check: |
+    test ! -e node_modules/htu-link-pkg
+    test -e ~/global/lib/node_modules/htu-link-pkg

@@ -1,0 +1,30 @@
+command: npm link
+what: It linked this package into the global npm folder, so its commands can be run from anywhere.
+undo: full
+steps:
+  - run: npm ls -g --depth=0
+    why: Check the name of the package that was linked. It is the name in this folder's package.json
+  - run: npm uninstall -g <package>
+    why: Remove the global link and its command. The package folder itself stays
+caveat: npm link with a package name does something else. It links an already linked package into the current project. Dependencies that npm link installed in this folder stay. npm uninstall -g removes only the global link.
+next_time: npm link changes the global npm folder, not just this project. Use it only when you want the command available everywhere.
+source: https://docs.npmjs.com/cli/commands/npm-link/
+examples:
+  - npm link
+not_examples:
+  - npm link htu-link-pkg
+proof:
+  needs: network
+  setup: |
+    echo "prefix=$HOME/global" > ~/.npmrc
+    mkdir -p ~/global/lib
+    printf '%s\n' '{"name":"htu-link-pkg","version":"1.0.0","bin":{"htu-link-pkg":"cli.js"}}' > package.json
+    printf '%s\n' '#!/usr/bin/env node' 'console.log("linked")' > cli.js
+    chmod +x cli.js
+  fill:
+    package: |
+      node -p "require('./package.json').name"
+  check: |
+    test ! -e ~/global/lib/node_modules/htu-link-pkg
+    test ! -e ~/global/bin/htu-link-pkg
+    test -f package.json
