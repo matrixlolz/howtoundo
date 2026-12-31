@@ -16,13 +16,13 @@ export function render(results, color) {
       if (harmless) out.push('  That only prints information, so there is nothing to undo.');
       else {
         if (related.length) out.push(`  It knows ${related.length} other ${tool} command${related.length === 1 ? '' : 's'}. To see them: howtoundo --list ${tool}`);
-        out.push('  No recipe for this yet. Know the answer? It is one small file:', `  ${newRecipeUrl(tool)}`, `  Format: ${REPO}/blob/main/CONTRIBUTING.md`);
+        out.push('  No recipe for this yet. Know the answer? It is one small file:', `    ${newRecipeUrl(tool)}`, `    Format: ${REPO}/blob/main/CONTRIBUTING.md`);
       }
       continue;
     }
     const [code, verdict] = VERDICT[recipe.undo];
     out.push(`  ${paint(code, verdict)}`, `  ${recipe.what}`, '');
-    for (const s of recipe.steps) out.push(`  ${paint('2', `# ${s.why}`)}`, `  ${paint('36', s.run)}`, '');
+    for (const s of recipe.steps) out.push(`    ${paint('2', `# ${s.why}`)}`, `    ${paint('36', s.run)}`, '');
     if (recipe.caveat) out.push(`  ${paint('33', 'Caveat:')} ${recipe.caveat}`);
     if (recipe.next_time) out.push(`  ${paint('2', 'Next time:')} ${recipe.next_time}`);
     out.push(`  ${paint('2', `Source: ${recipe.source}`)}`);
@@ -30,18 +30,15 @@ export function render(results, color) {
   if (!results.length) out.push('Nothing to look up.');
   return `${out.join('\n')}\n`;
 }
+
 /**
- * One line per recipe for --list. Same palette as render(): tool names in
- * cyan, the undo verdict in its green/yellow/red, source dim. With color
- * off (piped output or NO_COLOR) this is exactly the plain line --list
- * printed before.
+ * One line per recipe for --list. Same palette as render(): the undo
+ * verdict in its green/yellow/red, the title bold. With color off (piped
+ * output or NO_COLOR) this is exactly the plain line --list printed before.
  */
-export function renderList(rows, color) {
+export function renderList(rows, title, color) {
   const paint = (code, s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
   return rows
-    .map(
-      (r) =>
-        `  ${paint('36', r.name)}  ${paint(VERDICT[r.undo][0], r.undo)}  ${r.what}  ${paint('2', `(${r.source})`)}`,
-    )
+    .map((r) => `${paint(VERDICT[r.undo][0], r.undo.padEnd(8))} ${paint('1', title(r))}`)
     .join('\n');
 }
