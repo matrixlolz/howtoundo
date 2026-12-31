@@ -147,6 +147,22 @@ test('htu init prints a function for each supported shell', () => {
     assert.equal(result.status, 0, shell);
     assert.match(result.stdout, /htu/);
   }
+  const bash = spawnSync('bash', ['--norc', '-ec', `
+    howtoundo() { node bin/howtoundo.js "$@"; }
+    ${run('--init', 'bash').stdout}
+    complete -p howtoundo
+    COMP_WORDS=(howtoundo --list doc)
+    COMP_CWORD=2
+    _howtoundo
+    echo "\${COMPREPLY[*]}"
+    COMP_WORDS=(howtoundo --j)
+    COMP_CWORD=1
+    _howtoundo
+    echo "\${COMPREPLY[*]}"
+    htu --version
+  `], { encoding: 'utf8' });
+  assert.equal(bash.status, 0, bash.stderr);
+  assert.match(bash.stdout, /-F _howtoundo howtoundo\ndocker\n--json\n\d+\./);
   const nu = run('--init', 'nu');
   assert.match(nu.stdout, /history/);
   assert.match(nu.stdout, /howtoundo \.\.\.\$rest/);

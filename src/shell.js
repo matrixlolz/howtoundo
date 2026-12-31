@@ -4,7 +4,17 @@ const POSIX = `htu() {
 }`;
 
 export const INIT = {
-  bash: POSIX,
+  bash: `${POSIX}
+
+_howtoundo() {
+  local words='--list --json --init --help -h --version'
+  if [[ \${COMP_WORDS[COMP_CWORD-1]} == --list ]]; then
+    # Piped --list prints the verdict first, then the command. Skip operators like >.
+    words=$(howtoundo --list | awk '$2 ~ /^[[:alnum:]][[:alnum:]_.+-]*$/ && !seen[$2]++ {print $2}')
+  fi
+  COMPREPLY=( $(compgen -W "$words" -- "\${COMP_WORDS[COMP_CWORD]}" || true) )
+}
+complete -F _howtoundo howtoundo`,
   zsh: POSIX,
   fish: `function htu
   if test (count $argv) -gt 0
