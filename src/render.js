@@ -30,3 +30,18 @@ export function render(results, color) {
   if (!results.length) out.push('Nothing to look up.');
   return `${out.join('\n')}\n`;
 }
+/**
+ * One line per recipe for --list. Same palette as render(): tool names in
+ * cyan, the undo verdict in its green/yellow/red, source dim. With color
+ * off (piped output or NO_COLOR) this is exactly the plain line --list
+ * printed before.
+ */
+export function renderList(rows, color) {
+  const paint = (code, s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
+  return rows
+    .map(
+      (r) =>
+        `  ${paint('36', r.name)}  ${paint(VERDICT[r.undo][0], r.undo)}  ${r.what}  ${paint('2', `(${r.source})`)}`,
+    )
+    .join('\n');
+}
