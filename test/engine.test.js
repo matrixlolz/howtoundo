@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { check } from '../scripts/check.js';
 import { joinArgv, lookup, parse, quote } from '../src/engine.js';
+import { render } from '../src/render.js';
 import { newRecipeUrl } from '../src/links.js';
 
 const data = JSON.parse(readFileSync(new URL('../dist/recipes.json', import.meta.url)));
@@ -181,5 +182,19 @@ test('every recipe has its own page, and the home page links to it', () => {
   for (const r of data.recipes) {
     assert.ok(home.includes(`href="${r.id}/"`), r.id);
     assert.match(readFileSync(new URL(`${r.id}/index.html`, site), 'utf8'), /<h1>How to undo/);
+  }
+});
+
+test('a typo suggests a command without giving its undo steps', () => {
+  for (const line of ['git rebsae main', 'git -C dir rebse', 'git rebaase', 'git rebaze']) {
+    const [result] = lookup(line, data);
+    assert.equal(result.recipe, null, line);
+    assert.match(render([result], false), /Did you mean git rebase\?\n  No recipe/, line);
+  }
+});
+
+test('unrelated, harmless and known subcommands get no suggestion', () => {
+  for (const line of ['git blame-me', 'git rebsae --help', 'git rebase --abort', 'git', 'other rebsae']) {
+    assert.doesNotMatch(render(lookup(line, data), false), /Did you mean/, line);
   }
 });

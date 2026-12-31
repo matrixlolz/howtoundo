@@ -202,6 +202,26 @@ function inPlace(run, places) {
   return commands.reduce((step, c) => (`${step} `.startsWith(`${c} `) ? `${c} ${places[c].map(quote).join(' ')}${step.slice(c.length)}` : step), run);
 }
 
+// One missing, extra or replaced letter, or an adjacent swap.
+function oneTypo(a, b) {
+  if (a.length > b.length) return oneTypo(b, a);
+  if (b.length - a.length > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) return a.slice(i) === b.slice(i + 1);
+  if (i === a.length) return false;
+  return a.slice(i + 1) === b.slice(i + 1)
+    || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+function suggest(tool, word, related) {
+  if (!word || word.length < 3) return;
+  const names = new Set(related.map((r) => r.command.split(' ')[1]));
+  if (names.has(word)) return;
+  const close = [...names].filter((name) => name && oneTypo(word, name));
+  if (close.length === 1) return tool + ' ' + close[0];
+}
+
 function matchOne({ argv, sudo }, { recipes, tools }) {
   const [tool, ...args] = expand(argv, tools);
   const { value_flags = {}, where = {}, harmless: reads = [] } = tools[tool] ?? {};
@@ -230,7 +250,9 @@ function matchOne({ argv, sudo }, { recipes, tools }) {
   }
   if (!best) {
     harmless ||= PRINTS.includes(tool) || reads.some((c) => startsWith(read().words, c.split(' ')));
-    return { argv, tool, recipe: null, harmless, related: recipes.filter((r) => r.command.split(' ')[0] === tool).map((r) => r.id) };
+    const related = recipes.filter((r) => r.command.split(' ')[0] === tool);
+    const suggestion = harmless ? undefined : suggest(tool, read().words[0], related);
+    return { argv, tool, recipe: null, harmless, suggestion, related: related.map((r) => r.id) };
   }
   const { r, places, values } = best;
   // In `git push`, "+main", ":main" and "HEAD:main" all name the branch main on the server
