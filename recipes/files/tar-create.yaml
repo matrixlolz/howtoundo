@@ -1,0 +1,36 @@
+command: tar
+flags: [-c|--create, -f|--file]
+not_flags: [--remove-files, -g|--listed-incremental, -G|--incremental, -M|--multi-volume]
+not_args: ['-']
+min_args: 1
+value_flags: [-C, --directory]
+what: It created an archive from the source files, possibly overwriting an older archive.
+undo: partial
+steps:
+  - run: ls -l -- <archive>
+    why: Replace <archive> with the quoted local archive path supplied to -f or --file. Check that this is the archive you just created and that the original files are intact
+  - run: rm -i -- <archive>
+    why: Only if the archive was newly created and no longer needed, confirm its removal. Do not remove the original files
+caveat: If the archive already existed, creating it may have overwritten its previous contents; deleting the new archive cannot bring them back. Keep it and look for an older backup instead. These steps apply only to an ordinary local archive file, not a stream, tape, or remote target.
+next_time: Choose a new archive filename and check whether it exists before creating it.
+source: https://www.gnu.org/software/tar/manual/tar.pdf#page=15
+examples:
+  - tar -czf backup.tgz folder
+  - tar cf backup.tar folder
+  - tar --create --file=backup.tar folder
+not_examples:
+  - tar -czf - folder
+  - tar -czf backup.tgz --remove-files folder
+  - tar -czf backup.tgz --listed-incremental snapshot folder
+  - tar -xzf backup.tgz
+proof:
+  setup: |
+    mkdir folder
+    printf 'original\n' > folder/note.txt
+  fill:
+    archive: printf '%s\n' backup.tgz
+  check: |
+    test -d folder
+    test "$(cat folder/note.txt)" = original
+    test ! -e backup.tgz
+    test "$(find . -mindepth 1 -maxdepth 1 -print)" = ./folder
