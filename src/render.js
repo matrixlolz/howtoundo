@@ -16,13 +16,13 @@ export function render(results, color) {
       if (harmless) out.push('  That only prints information, so there is nothing to undo.');
       else {
         if (related.length) out.push(`  It knows ${related.length} other ${tool} command${related.length === 1 ? '' : 's'}. To see them: howtoundo --list ${tool}`);
-        out.push('  No recipe for this yet. Know the answer? It is one small file:', `    ${newRecipeUrl(tool)}`, `    Format: ${REPO}/blob/main/CONTRIBUTING.md`);
+        out.push('  No recipe for this yet. Know the answer? It is one small file:', `  ${newRecipeUrl(tool)}`, `  Format: ${REPO}/blob/main/CONTRIBUTING.md`);
       }
       continue;
     }
     const [code, verdict] = VERDICT[recipe.undo];
     out.push(`  ${paint(code, verdict)}`, `  ${recipe.what}`, '');
-    for (const s of recipe.steps) out.push(`    ${paint('2', `# ${s.why}`)}`, `    ${paint('36', s.run)}`, '');
+    for (const s of recipe.steps) out.push(`  ${paint('2', `# ${s.why}`)}`, `  ${paint('36', s.run)}`, '');
     if (recipe.caveat) out.push(`  ${paint('33', 'Caveat:')} ${recipe.caveat}`);
     if (recipe.next_time) out.push(`  ${paint('2', 'Next time:')} ${recipe.next_time}`);
     out.push(`  ${paint('2', `Source: ${recipe.source}`)}`);
