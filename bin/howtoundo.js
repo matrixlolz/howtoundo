@@ -9,6 +9,8 @@ const HELP = `howtoundo: type the command you regret, get the way back.
   howtoundo git reset --hard          look up a command
   howtoundo "make && docker rm web"   quote it if it contains && ; | or >
   howtoundo --list [tool]             list every command it knows
+  howtoundo --search <word>           list commands whose name or
+                                      description contains the word
   howtoundo --json <command>          machine-readable output
   howtoundo --init bash|zsh|fish|nu   print a shell function, "htu", that
                                       looks up the last command you ran
@@ -46,10 +48,22 @@ try {
   fail('dist/recipes.json is missing. If this is a git checkout, run: npm install && npm run build');
 }
 
-if (args[0] === '--list') {
-  const rows = data.recipes.filter((r) => !args[1] || r.id.startsWith(`${args[1]}/`) || r.command.split(' ')[0] === args[1]);
+if (args[0] === '--list' || args[0] === '--search') {
+  const searching = args[0] === '--search';
+  const word = args.slice(1).join(' ');
+  if (searching && !word) fail('Usage: howtoundo --search <word>');
+  const needle = word.toLowerCase();
+  const rows = data.recipes.filter((r) => (searching
+    ? r.command.toLowerCase().includes(needle) || r.what.toLowerCase().includes(needle)
+    : !args[1] || r.id.startsWith(`${args[1]}/`) || r.command.split(' ')[0] === args[1]));
   if (json) console.log(JSON.stringify(rows, null, 2));
   else if (rows.length) console.log(renderList(rows, title, Boolean(process.stdout.isTTY) && !process.env.NO_COLOR));
+  if (!rows.length) {
+    const tools = Object.keys(data.tools).sort().join(', ');
+    console.error(searching
+      ? `No command matches "${word}". It knows these tools: ${tools}.`
+      : `It does not know a tool called "${args[1]}". It knows these tools: ${tools}.`);
+  }
   process.exit(rows.length ? 0 : 1);
 }
 if (args[0].startsWith('-')) fail(`Unknown option ${args[0]}. Try: howtoundo --help`);
