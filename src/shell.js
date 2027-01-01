@@ -30,4 +30,17 @@ end`,
     howtoundo ...$rest
   }
 }`,
+  powershell: String.raw`function htu {
+  if ($args.Count -gt 0) {
+    howtoundo @args
+  } else {
+    $last = (Get-History -Count 1).CommandLine
+    if ($last) {
+      if ($PSVersionTable.PSVersion -lt [version]'7.3' -or $PSNativeCommandArgumentPassing -eq 'Legacy') {
+        $last = $last -replace '(\\*)"', '$1$1\"'
+      }
+      howtoundo $last
+    }
+  }
+}`,
 };
