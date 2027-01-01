@@ -181,6 +181,28 @@ test('CLI exit codes and JSON', () => {
   assert.equal(JSON.parse(run('--json', 'git push').stdout)[0].recipe.id, 'git/push');
 });
 
+test('--search finds commands by name or description, and says so when nothing matches', () => {
+  const run = (...a) => spawnSync(process.execPath, [fileURLToPath(new URL('../bin/howtoundo.js', import.meta.url)), ...a], { encoding: 'utf8' });
+  const found = run('--search', 'VOLUME');
+  assert.equal(found.status, 0);
+  assert.match(found.stdout, /docker compose down --volumes/);
+  const rows = JSON.parse(run('--json', '--search', 'volume').stdout);
+  assert.ok(rows.length > 0);
+  assert.ok(rows.every((r) => `${r.command} ${r.what}`.toLowerCase().includes('volume')));
+  for (const args of [['--search', 'nosuchword'], ['--list', 'nosuchtool']]) {
+    const miss = run(...args);
+    assert.equal(miss.status, 1, args.join(' '));
+    assert.equal(miss.stdout, '');
+    assert.match(miss.stderr, /docker/);
+    assert.match(miss.stderr, /git/);
+  }
+  const jsonMiss = run('--json', '--search', 'nosuchword');
+  assert.equal(jsonMiss.status, 1);
+  assert.deepEqual(JSON.parse(jsonMiss.stdout), []);
+  assert.match(jsonMiss.stderr, /No command matches/);
+  assert.equal(run('--search').status, 2);
+});
+
 test('an unknown command of a known tool points to related ones', () => {
   const [res] = lookup('docker frobnicate', data);
   assert.equal(res.recipe, null);

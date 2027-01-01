@@ -71,7 +71,9 @@ Then add the `source` line to `config.nu`.
 
 ### Use it from scripts and AI agents
 
-`howtoundo --json "<command>"` prints the same answer as JSON. The `undo` field is `full`, `partial` or `none`. Treat it as information and not as a safety barrier, because it only knows the commands listed in this repository.
+`howtoundo --list docker` lists the commands it knows for one tool, and `howtoundo --search volume` lists every command whose name or description contains that word, whatever tool it belongs to. When nothing matches, both say so and name the tools it knows.
+
+`howtoundo --json "<command>"` prints the same answer as JSON. It also works with `--list` and `--search`. The `undo` field is `full`, `partial` or `none`. Treat it as information and not as a safety barrier, because it only knows the commands listed in this repository.
 
 ## Add a command
 
