@@ -142,7 +142,7 @@ test('the checker reports bad recipes', () => {
 
 test('htu init prints a function for each supported shell', () => {
   const run = (...a) => spawnSync(process.execPath, [fileURLToPath(new URL('../bin/howtoundo.js', import.meta.url)), ...a], { encoding: 'utf8' });
-  for (const shell of ['bash', 'zsh', 'fish', 'nu']) {
+  for (const shell of ['bash', 'zsh', 'fish', 'nu', 'powershell']) {
     const result = run('--init', shell);
     assert.equal(result.status, 0, shell);
     assert.match(result.stdout, /htu/);
@@ -166,10 +166,37 @@ test('htu init prints a function for each supported shell', () => {
   const nu = run('--init', 'nu');
   assert.match(nu.stdout, /history/);
   assert.match(nu.stdout, /howtoundo \.\.\.\$rest/);
+  const ps = run('--init', 'powershell');
+  assert.match(ps.stdout, /Get-History -Count 1/);
+  assert.match(ps.stdout, /howtoundo @args/);
   const usage = run('--init', 'nosuchshell');
   assert.equal(usage.status, 2);
-  assert.match(usage.stderr, /bash\|zsh\|fish\|nu/);
-  assert.match(run('--help').stdout, /bash\|zsh\|fish\|nu/);
+  assert.match(usage.stderr, /bash\|zsh\|fish\|nu\|powershell/);
+  assert.match(run('--help').stdout, /bash\|zsh\|fish\|nu\|powershell/);
+});
+
+test('htu init works in PowerShell', () => {
+  for (const shell of ['powershell', 'pwsh']) {
+    const check = spawnSync(shell, ['-NoProfile', '-Command', `
+      $ErrorActionPreference = 'Stop'
+      function howtoundo { & ${JSON.stringify(process.execPath)} bin/howtoundo.js @args }
+      howtoundo --init powershell | Out-String | Invoke-Expression
+      htu --json git reset --hard
+      htu --json git commit -m "a b"
+      function Get-History { param([int]$Count) [pscustomobject]@{ CommandLine = 'git commit -m "a b"' } }
+      htu
+    `], { encoding: 'utf8' });
+    if (check.error?.code === 'ENOENT') continue;
+    assert.equal(check.status, 0, `${shell}: ${check.stderr}`);
+    const [jsonPart, textPart] = check.stdout.split(/\r?\n(?=\$ )/);
+    const parsed = jsonPart.trim().split(/(?<=\])\s*(?=\[)/).map((chunk) => JSON.parse(chunk));
+    assert.deepEqual(parsed[0][0].argv, ['git', 'reset', '--hard']);
+    assert.deepEqual(parsed[1][0].argv, ['git', 'commit', '-m', 'a b']);
+    assert.equal(parsed[0][0].recipe.id, 'git/reset-hard');
+    assert.equal(parsed[1][0].recipe.id, 'git/commit');
+    assert.match(textPart, /git commit -m 'a b'/);
+    assert.match(textPart, /git reset --soft HEAD~1/);
+  }
 });
 
 test('CLI exit codes and JSON', () => {

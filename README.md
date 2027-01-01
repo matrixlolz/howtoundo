@@ -60,6 +60,7 @@ Add one line to your shell's startup file. Then type `htu` right after a mistake
 | zsh | `~/.zshrc` | `eval "$(howtoundo --init zsh)"` |
 | fish | `~/.config/fish/config.fish` | `howtoundo --init fish \| source` |
 | nu | `~/.config/nushell/config.nu` | `source ~/.config/nushell/htu.nu` |
+| PowerShell | `$PROFILE` | `howtoundo --init powershell \| Out-String \| Invoke-Expression` |
 
 Nushell loads its setup from a file. Save the function first:
 

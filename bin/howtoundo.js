@@ -12,7 +12,8 @@ const HELP = `howtoundo: type the command you regret, get the way back.
   howtoundo --search <word>           list commands whose name or
                                       description contains the word
   howtoundo --json <command>          machine-readable output
-  howtoundo --init bash|zsh|fish|nu   print a shell function, "htu", that
+  howtoundo --init bash|zsh|fish|nu|powershell
+                                      print a shell function, "htu", that
                                       looks up the last command you ran
 
 It only prints advice. It never runs anything.
@@ -36,7 +37,7 @@ if (args[0] === '--version') {
   process.exit();
 }
 if (args[0] === '--init') {
-  if (!INIT[args[1]]) fail('Usage: howtoundo --init bash|zsh|fish|nu');
+  if (!INIT[args[1]]) fail('Usage: howtoundo --init bash|zsh|fish|nu|powershell');
   console.log(INIT[args[1]]);
   process.exit();
 }
