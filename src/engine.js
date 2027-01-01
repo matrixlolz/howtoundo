@@ -319,8 +319,9 @@ function matchOne({ argv, sudo, unsafeContext, unsafeControl }, { recipes, tools
   if (!best) {
     harmless ||= PRINTS.includes(tool) || reads.some((c) => startsWith(read().words, c.split(' ')));
     const related = recipes.filter((r) => r.command.split(' ')[0] === tool);
-    const suggestion = harmless ? undefined : suggest(tool, read().words[0], related);
-    return { argv, tool, recipe: null, harmless, suggestion, related: related.map((r) => r.id) };
+    const word = read().words[0];
+    const suggestion = harmless ? undefined : suggest(tool, word, related);
+    return { argv, tool, recipe: null, harmless, suggestion, typo: suggestion && word, related: related.map((r) => r.id) };
   }
   const { r, places, values } = best;
   // In `git push`, "+main", ":main" and "HEAD:main" all name the branch main on the server

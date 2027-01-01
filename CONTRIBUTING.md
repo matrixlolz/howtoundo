@@ -101,6 +101,8 @@ Proofs with `needs` are skipped by `npm test`, because they change the machine o
 
 AI tools are fine to use, but run the undo yourself before you open the pull request, and say in it how you tested.
 
+Please contribute as yourself, from one account. We merge work that a person stands behind, and we close pull requests that are sent in bulk, repeat another one or change nothing that matters.
+
 ## Change the code
 
 `src/engine.js` finds the recipe, and the website runs the same file. `bin/` holds the command-line tool, `site/` the website and `scripts/` the checks. Please open an issue before a large change.

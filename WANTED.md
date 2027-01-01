@@ -13,19 +13,25 @@ If you are new here, start with the first group. A good contribution is a recipe
 - `kubectl label`
 - `kubectl annotate`
 - `kubectl rollout pause`
+- `kubectl rollout restart`
 - `kubectl set env`
 - `helm repo add`
+- `helm repo remove`
 - `npm deprecate`
+- `npm dist-tag add`
 - `brew pin`
 - `brew tap`
 - `brew services start`
 - `systemctl start`
+- `systemctl restart`
 - `gh pr ready`
 - `gh issue lock`
 - `gh release delete`
 - `git init`
 - `git branch` with a new name
+- `git branch -f`
 - `git remote add`
+- `git remote prune`
 - `git stash apply`
 - `git notes add`
 - `git switch -C`
@@ -40,6 +46,7 @@ If you are new here, start with the first group. A good contribution is a recipe
 - `uv add`
 - `pnpm add`
 - `ln` without `-s`
+- `ln -f`
 - `ufw enable`
 
 ## Needs some experience

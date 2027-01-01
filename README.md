@@ -73,7 +73,9 @@ Then add the `source` line to `config.nu`.
 
 ### Use it from scripts and AI agents
 
-`howtoundo --json "<command>"` prints the same answer as JSON. The `undo` field is `full`, `partial` or `none`. Treat it as information and not as a safety barrier, because it only knows the commands listed in this repository.
+`howtoundo --list docker` lists the commands it knows for one tool, and `howtoundo --search volume` lists every command whose name or description contains that word, whatever tool it belongs to. When nothing matches, both say so and name the tools it knows.
+
+`howtoundo --json "<command>"` prints the same answer as JSON. It also works with `--list` and `--search`. The `undo` field is `full`, `partial` or `none`. Treat it as information and not as a safety barrier, because it only knows the commands listed in this repository.
 
 ## Add a command
 
@@ -100,9 +102,9 @@ Thank you to [everyone who has added one](https://github.com/matrixlolz/howtound
 
 [undo](https://github.com/edaywalid/undo) records file changes on Linux as they happen and can roll them back. It has to be set up before the mistake. howtoundo helps afterwards, and also covers things that are not files, such as a pushed branch or a stopped service.
 
-## How it was made
+## How answers are checked
 
-The first version was written largely with Claude, an AI model. That is why each recipe links to official documentation, and why most are run for real in our tests. If you find a wrong answer, please [report it](https://github.com/matrixlolz/howtoundo/issues/new/choose).
+Each recipe links to official documentation, and most are run for real in our tests. If you find a wrong answer, please [report it](https://github.com/matrixlolz/howtoundo/issues/new/choose).
 
 ## License
 

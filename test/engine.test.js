@@ -147,6 +147,22 @@ test('htu init prints a function for each supported shell', () => {
     assert.equal(result.status, 0, shell);
     assert.match(result.stdout, /htu/);
   }
+  const bash = spawnSync('bash', ['--norc', '-ec', `
+    howtoundo() { node bin/howtoundo.js "$@"; }
+    ${run('--init', 'bash').stdout}
+    complete -p howtoundo
+    COMP_WORDS=(howtoundo --list doc)
+    COMP_CWORD=2
+    _howtoundo
+    echo "\${COMPREPLY[*]}"
+    COMP_WORDS=(howtoundo --j)
+    COMP_CWORD=1
+    _howtoundo
+    echo "\${COMPREPLY[*]}"
+    htu --version
+  `], { encoding: 'utf8' });
+  assert.equal(bash.status, 0, bash.stderr);
+  assert.match(bash.stdout, /-F _howtoundo howtoundo\ndocker\n--json\n\d+\./);
   const nu = run('--init', 'nu');
   assert.match(nu.stdout, /history/);
   assert.match(nu.stdout, /howtoundo \.\.\.\$rest/);
@@ -163,6 +179,35 @@ test('CLI exit codes and JSON', () => {
   assert.equal(run('nosuchtool').status, 1);
   assert.equal(run().status, 2);
   assert.equal(JSON.parse(run('--json', 'git push').stdout)[0].recipe.id, 'git/push');
+});
+
+test('--search finds commands by name or description, and says so when nothing matches', () => {
+  const run = (...a) => spawnSync(process.execPath, [fileURLToPath(new URL('../bin/howtoundo.js', import.meta.url)), ...a], { encoding: 'utf8' });
+  const found = run('--search', 'VOLUME');
+  assert.equal(found.status, 0);
+  assert.match(found.stdout, /docker compose down --volumes/);
+  const rows = JSON.parse(run('--json', '--search', 'volume').stdout);
+  assert.ok(rows.length > 0);
+  assert.ok(rows.every((r) => `${r.command} ${r.what}`.toLowerCase().includes('volume')));
+  for (const args of [['--search', 'nosuchword'], ['--list', 'nosuchtool']]) {
+    const miss = run(...args);
+    assert.equal(miss.status, 1, args.join(' '));
+    assert.equal(miss.stdout, '');
+    assert.match(miss.stderr, /docker/);
+    assert.match(miss.stderr, /git/);
+    assert.match(miss.stderr, /rsync/); // a tool without a _tool.yaml
+  }
+  const jsonMiss = run('--json', '--search', 'nosuchword');
+  assert.equal(jsonMiss.status, 1);
+  assert.deepEqual(JSON.parse(jsonMiss.stdout), []);
+  assert.match(jsonMiss.stderr, /No command matches/);
+  assert.equal(run('--search').status, 2);
+});
+
+test('a long JSON list survives a slow pipe', () => {
+  const cli = fileURLToPath(new URL('../bin/howtoundo.js', import.meta.url));
+  const out = spawnSync('bash', ['-c', `"$0" "$1" --json --list | (sleep 0.5; cat)`, process.execPath, cli], { encoding: 'utf8', maxBuffer: 1e8 });
+  assert.equal(JSON.parse(out.stdout).length, data.recipes.length);
 });
 
 test('an unknown command of a known tool points to related ones', () => {
@@ -191,6 +236,8 @@ test('a typo suggests a command without giving its undo steps', () => {
     assert.equal(result.recipe, null, line);
     assert.match(render([result], false), /Did you mean git rebase\?\n  No recipe/, line);
   }
+  // The website replaces only this word, so that the folder and the branch stay
+  assert.equal(lookup('git -C dir rebsae main', data)[0].typo, 'rebsae');
 });
 
 test('unrelated, harmless and known subcommands get no suggestion', () => {
