@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { lookupArgv, lookup, title } from '../src/engine.js';
+import { fromPowerShell, toPowerShell } from '../src/powershell.js';
 import { INIT } from '../src/shell.js';
 import { render, renderList } from '../src/render.js';
 
@@ -12,7 +13,8 @@ const HELP = `howtoundo: type the command you regret, get the way back.
   howtoundo --search <word>           list commands whose name or
                                       description contains the word
   howtoundo --json <command>          machine-readable output
-  howtoundo --init bash|zsh|fish|nu   print a shell function, "htu", that
+  howtoundo --init bash|zsh|fish|nu|powershell
+                                      print a shell function, "htu", that
                                       looks up the last command you ran
 
 It only prints advice. It never runs anything.
@@ -25,6 +27,8 @@ function fail(message) {
 
 const args = process.argv.slice(2);
 let json = false;
+let powershell = false; // set by the htu function for PowerShell
+if (args[0] === '--powershell') { powershell = true; args.shift(); }
 if (args[0] === '--json') { json = true; args.shift(); }
 
 if (!args.length || ['--help', '-h'].includes(args[0])) {
@@ -36,7 +40,7 @@ if (args[0] === '--version') {
   process.exit();
 }
 if (args[0] === '--init') {
-  if (!INIT[args[1]]) fail('Usage: howtoundo --init bash|zsh|fish|nu');
+  if (!INIT[args[1]]) fail('Usage: howtoundo --init bash|zsh|fish|nu|powershell');
   console.log(INIT[args[1]]);
   process.exit();
 }
@@ -70,7 +74,12 @@ function list() {
 
 function lookUp() {
   // One argument is a whole shell line; several were already split by the user's shell.
-  const results = args.length === 1 ? lookup(args[0], data) : lookupArgv(args, data);
+  const results = args.length === 1
+    ? lookup(powershell ? fromPowerShell(args[0]) : args[0], data)
+    : lookupArgv(args, data);
+  for (const { recipe } of powershell ? results : []) {
+    for (const step of recipe?.steps ?? []) step.run = toPowerShell(step.run);
+  }
   if (json) console.log(JSON.stringify(results, null, 2));
   else console.log(render(results, Boolean(process.stdout.isTTY) && !process.env.NO_COLOR));
   process.exitCode = results.some((r) => r.recipe) ? 0 : 1;
