@@ -62,7 +62,7 @@ Add one line to your shell's startup file. Then type `htu` right after a mistake
 | nu | `~/.config/nushell/config.nu` | `source ~/.config/nushell/htu.nu` |
 | PowerShell (paused) | `$PROFILE` | `howtoundo --init powershell \| Out-String \| Invoke-Expression` |
 
-PowerShell recovery advice is temporarily unavailable. The parser and recovery commands currently use POSIX shell syntax, so Windows paths, quotes and PowerShell aliases can change the meaning of commands. The generated PowerShell `htu` function refuses both history lookup and explicit arguments until native PowerShell support is verified. If you previously loaded the helper, regenerate and reload it before using `htu`; do not pass PowerShell commands directly to `howtoundo` or the website as a workaround.
+PowerShell recovery advice is temporarily unavailable. Basic Windows path and quote handling has improved, but variable expansion, escapes, aliases and recovery-command syntax can still change the meaning or target of a command. The generated PowerShell `htu` function and the explicit `--powershell` CLI mode refuse recovery advice until native PowerShell support is verified. If you previously loaded the helper, regenerate and reload it before using `htu`; do not pass PowerShell commands directly to `howtoundo` or the website as a workaround.
 
 Nushell loads its setup from a file. Save the function first:
 

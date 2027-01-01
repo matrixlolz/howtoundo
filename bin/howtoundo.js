@@ -28,6 +28,8 @@ function fail(message) {
 const args = process.argv.slice(2);
 let json = false;
 if (args[0] === '--json') { json = true; args.shift(); }
+// Older generated helpers may still call this mode; do not fall back to POSIX advice.
+if (args[0] === '--powershell') fail('PowerShell recovery advice is temporarily unavailable: command parsing and recovery syntax are not fully supported.');
 
 if (!args.length || ['--help', '-h'].includes(args[0])) {
   console.log(HELP);

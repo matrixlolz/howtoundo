@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { check } from '../scripts/check.js';
 import { joinArgv, lookup, parse, quote } from '../src/engine.js';
+import { fromPowerShell, toPowerShell } from '../src/powershell.js';
 import { render } from '../src/render.js';
 import { newRecipeUrl } from '../src/links.js';
 
@@ -163,12 +164,13 @@ test('htu init prints a function for each supported shell', () => {
   `], { encoding: 'utf8' });
   assert.equal(bash.status, 0, bash.stderr);
   assert.match(bash.stdout, /-F _howtoundo howtoundo\ndocker\n--json\n\d+\./);
+  assert.match(run('--init', 'bash').stdout, /--list --search --json/);
   const nu = run('--init', 'nu');
   assert.match(nu.stdout, /history/);
   assert.match(nu.stdout, /howtoundo \.\.\.\$rest/);
   const ps = run('--init', 'powershell');
   assert.equal(ps.stdout.trim(), `function htu {
-  throw 'PowerShell recovery advice is temporarily unavailable: command parsing and quoting are POSIX-only.'
+  throw 'PowerShell recovery advice is temporarily unavailable: command parsing and recovery syntax are not fully supported.'
 }`);
   assert.doesNotMatch(ps.stdout, /Get-History|\$args|howtoundo @args|Invoke-Expression/);
   const usage = run('--init', 'nosuchshell');
@@ -204,6 +206,31 @@ test('htu refuses recovery in PowerShell when a native shell is available', (t) 
     assert.deepEqual(check.stdout.trim().split(/\r?\n/), ['blocked', 'blocked']);
   }
   if (!tested) t.skip('No native PowerShell executable installed');
+});
+
+test('PowerShell CLI mode refuses history and explicit arguments, including JSON', () => {
+  const cli = fileURLToPath(new URL('../bin/howtoundo.js', import.meta.url));
+  for (const args of [
+    ['--powershell', String.raw`git add C:\work\a.txt`],
+    ['--powershell', '--json', 'git -C "$repo" add a.txt'],
+    ['--json', '--powershell', 'git', '-C', String.raw`C:\work\repo`, 'add', 'a.txt'],
+    ['--powershell', 'git', 'add', 'a b'],
+    ['--powershell', 'git add "a`tb"'],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
+    assert.equal(result.status, 2, JSON.stringify(args));
+    assert.equal(result.stdout, '', JSON.stringify(args));
+    assert.match(result.stderr, /^PowerShell recovery advice is temporarily unavailable:/);
+  }
+});
+
+test('PowerShell conversion preserves basic paths and quotes (not enabled for CLI advice)', () => {
+  const argv = (line) => parse(fromPowerShell(line));
+  assert.deepEqual(argv(String.raw`git -C C:\work\repo add "a b\c.txt"`), [['git', '-C', String.raw`C:\work\repo`, 'add', String.raw`a b\c.txt`]]);
+  assert.deepEqual(argv("git commit -m 'it''s' # done"), [['git', 'commit', '-m', "it's"]]);
+  assert.deepEqual(argv('git commit -m "say ""hi"" `"now`""; git push'), [['git', 'commit', '-m', 'say "hi" "now"'], ['git', 'push']]);
+  assert.deepEqual(argv('git add a` b `\n  c'), [['git', 'add', 'a b', 'c']]);
+  assert.equal(toPowerShell("git reset --keep HEAD@{1} 'it'\\''s'"), "git reset --keep 'HEAD@{1}' 'it''s'");
 });
 
 test('CLI exit codes and JSON', () => {
