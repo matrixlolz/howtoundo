@@ -33,16 +33,33 @@ function tested({ proven, steps }) {
   return proven.length === steps.length ? '. Our tests run this undo for real.' : `. Our tests run step ${proven.join(' and ')} for real.`;
 }
 
+// Only auto-correct a single, ordinary command whose original text exactly
+// preserves the parsed arguments. Never use a bare suggestion to drop context.
+function correctedInput(argv, suggestion, original) {
+  const [tool, subcommand, ...rest] = suggestion.split(' ');
+  if (rest.length || !subcommand || argv[0] !== tool ||
+      !/^[A-Za-z0-9][A-Za-z0-9_.+-]*$/.test(argv[1] ?? '') ||
+      original !== argv.map(quote).join(' ')) return null;
+  return [tool, subcommand, ...argv.slice(2)].map(quote).join(' ');
+}
+
 function result({ argv, tool, recipe, harmless, related, suggestion }) {
   const shown = argv[0] === '>' ? `> ${quote(argv[1])}` : argv.map(quote).join(' ');
   const cmd = el('p', { className: 'cmd', textContent: `$ ${shown}` });
   if (harmless) return el('article', {}, cmd, el('p', { textContent: 'That only prints information, so there is nothing to undo.' }));
   if (!recipe) {
-    const use = suggestion && el('p', {}, 'Did you mean ', el('button', {
+    const original = input.value;
+    const corrected = suggestion && correctedInput(argv, suggestion, original);
+    const use = suggestion && el('p', {}, 'Did you mean ', corrected ? el('button', {
       type: 'button',
       textContent: suggestion,
-      onclick: () => { input.value = suggestion; show(); },
-    }), '?');
+      onclick: () => {
+        if (input.value !== original) return;
+        input.value = corrected;
+        show();
+      },
+    }) : el('code', { textContent: suggestion }), '?',
+    !corrected && ' Correct the original command manually, keeping its arguments and context.');
     return el('article', {}, cmd, use, el('p', {}, 'No recipe for this yet. If you know the answer, ',
       el('a', { href: newRecipeUrl(tool, true), textContent: `add one for ${tool}` }), '. It is one small file.'),
       related.length > 0 && el('p', { textContent: `Other ${tool} commands it knows:` }),
