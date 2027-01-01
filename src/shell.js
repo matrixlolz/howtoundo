@@ -7,7 +7,7 @@ export const INIT = {
   bash: `${POSIX}
 
 _howtoundo() {
-  local words='--list --json --init --help -h --version'
+  local words='--list --search --json --init --help -h --version'
   if [[ \${COMP_WORDS[COMP_CWORD-1]} == --list ]]; then
     # Piped --list prints the verdict first, then the command. Skip operators like >.
     words=$(howtoundo --list | awk '$2 ~ /^[[:alnum:]][[:alnum:]_.+-]*$/ && !seen[$2]++ {print $2}')
@@ -32,14 +32,14 @@ end`,
 }`,
   powershell: String.raw`function htu {
   if ($args.Count -gt 0) {
-    howtoundo @args
+    howtoundo --powershell @args
   } else {
     $last = (Get-History -Count 1).CommandLine
     if ($last) {
       if ($PSVersionTable.PSVersion -lt [version]'7.3' -or $PSNativeCommandArgumentPassing -eq 'Legacy') {
         $last = $last -replace '(\\*)"', '$1$1\"'
       }
-      howtoundo $last
+      howtoundo --powershell $last
     }
   }
 }`,
