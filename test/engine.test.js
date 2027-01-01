@@ -195,12 +195,19 @@ test('--search finds commands by name or description, and says so when nothing m
     assert.equal(miss.stdout, '');
     assert.match(miss.stderr, /docker/);
     assert.match(miss.stderr, /git/);
+    assert.match(miss.stderr, /rsync/); // a tool without a _tool.yaml
   }
   const jsonMiss = run('--json', '--search', 'nosuchword');
   assert.equal(jsonMiss.status, 1);
   assert.deepEqual(JSON.parse(jsonMiss.stdout), []);
   assert.match(jsonMiss.stderr, /No command matches/);
   assert.equal(run('--search').status, 2);
+});
+
+test('a long JSON list survives a slow pipe', () => {
+  const cli = fileURLToPath(new URL('../bin/howtoundo.js', import.meta.url));
+  const out = spawnSync('bash', ['-c', `"$0" "$1" --json --list | (sleep 0.5; cat)`, process.execPath, cli], { encoding: 'utf8', maxBuffer: 1e8 });
+  assert.equal(JSON.parse(out.stdout).length, data.recipes.length);
 });
 
 test('an unknown command of a known tool points to related ones', () => {

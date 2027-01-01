@@ -48,7 +48,7 @@ try {
   fail('dist/recipes.json is missing. If this is a git checkout, run: npm install && npm run build');
 }
 
-if (args[0] === '--list' || args[0] === '--search') {
+function list() {
   const searching = args[0] === '--search';
   const word = args.slice(1).join(' ');
   if (searching && !word) fail('Usage: howtoundo --search <word>');
@@ -59,18 +59,24 @@ if (args[0] === '--list' || args[0] === '--search') {
   if (json) console.log(JSON.stringify(rows, null, 2));
   else if (rows.length) console.log(renderList(rows, title, Boolean(process.stdout.isTTY) && !process.env.NO_COLOR));
   if (!rows.length) {
-    const tools = Object.keys(data.tools).sort().join(', ');
+    const tools = [...new Set(data.recipes.map((r) => r.command.split(' ')[0]))].sort().join(', ');
     console.error(searching
       ? `No command matches "${word}". It knows these tools: ${tools}.`
       : `It does not know a tool called "${args[1]}". It knows these tools: ${tools}.`);
   }
-  process.exit(rows.length ? 0 : 1);
+  // Not process.exit(), which can cut off long output that is still on its way down a pipe
+  process.exitCode = rows.length ? 0 : 1;
 }
-if (args[0].startsWith('-')) fail(`Unknown option ${args[0]}. Try: howtoundo --help`);
 
-// One argument is a whole shell line; several were already split by the user's shell.
-const line = args.length === 1 ? args[0] : joinArgv(args);
-const results = lookup(line, data);
-if (json) console.log(JSON.stringify(results, null, 2));
-else console.log(render(results, Boolean(process.stdout.isTTY) && !process.env.NO_COLOR));
-process.exitCode = results.some((r) => r.recipe) ? 0 : 1;
+function lookUp() {
+  // One argument is a whole shell line; several were already split by the user's shell.
+  const line = args.length === 1 ? args[0] : joinArgv(args);
+  const results = lookup(line, data);
+  if (json) console.log(JSON.stringify(results, null, 2));
+  else console.log(render(results, Boolean(process.stdout.isTTY) && !process.env.NO_COLOR));
+  process.exitCode = results.some((r) => r.recipe) ? 0 : 1;
+}
+
+if (args[0] === '--list' || args[0] === '--search') list();
+else if (args[0].startsWith('-')) fail(`Unknown option ${args[0]}. Try: howtoundo --help`);
+else lookUp();
