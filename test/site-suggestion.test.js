@@ -43,11 +43,14 @@ const suggestionButton = (output) => nodes(output).find((n) =>
 
 test('a suggestion never drops command context or changes other commands', () => {
   for (const line of [
-    'git -C fixture-dir rebsae main',
-    'kubectl --context fixture-prod delte pod thing',
     'sudo git rebsae main',
     'git rebsae main && git status',
     'git rebsae main > fixture-output',
+    'git rebsae rebsae',
+    'git -C rebsae "rebsae" main',
+    'git -C "fixture dir" "rebsae" main',
+    'git -C fixture-dir "rebsae" main',
+    'git -C fixture-dir rebsae  main',
   ]) {
     assert.ok(lookup(line, data).some((r) => r.suggestion), line);
     const { input, output } = page(line);
@@ -61,11 +64,15 @@ test('a suggestion never drops command context or changes other commands', () =>
 test('a suggestion preserves ordinary command arguments', () => {
   for (const [line, want] of [
     ['git rebsae main', 'git rebase main'],
+    ['git -C fixture-dir rebsae main', 'git -C fixture-dir rebase main'],
+    ['kubectl --context fixture-prod delte pod thing', 'kubectl --context fixture-prod delete pod thing'],
+    ["git -C 'fixture rebsae' rebsae main", "git -C 'fixture rebsae' rebase main"],
     ['git rebsae -i main', 'git rebase -i main'],
     ["git rebsae 'fixture topic'", "git rebase 'fixture topic'"],
   ]) {
     const { input, output } = page(line);
     assert.ok(suggestionButton(output), line);
+    assert.equal(suggestionButton(output).textContent, want, line);
     suggestionButton(output).onclick();
     assert.equal(input.value, want);
   }

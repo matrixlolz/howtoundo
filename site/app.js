@@ -33,26 +33,28 @@ function tested({ proven, steps }) {
   return proven.length === steps.length ? '. Our tests run this undo for real.' : `. Our tests run step ${proven.join(' and ')} for real.`;
 }
 
-// Only auto-correct a single, ordinary command whose original text exactly
-// preserves the parsed arguments. Never use a bare suggestion to drop context.
-function correctedInput(argv, suggestion, original) {
+// Only offer an automatic edit when the parsed arguments preserve the entire
+// original command. A bare suggestion must never discard its context.
+function correctedInput(argv, typo, suggestion, original) {
   const [tool, subcommand, ...rest] = suggestion.split(' ');
-  if (rest.length || !subcommand || argv[0] !== tool ||
-      !/^[A-Za-z0-9][A-Za-z0-9_.+-]*$/.test(argv[1] ?? '') ||
+  const simple = /^[A-Za-z0-9][A-Za-z0-9_.+-]*$/;
+  const index = argv.indexOf(typo);
+  if (rest.length || !simple.test(subcommand ?? '') || !simple.test(typo ?? '') ||
+      argv[0] !== tool || index <= 0 || index !== argv.lastIndexOf(typo) ||
       original !== argv.map(quote).join(' ')) return null;
-  return [tool, subcommand, ...argv.slice(2)].map(quote).join(' ');
+  return argv.map((word, i) => quote(i === index ? subcommand : word)).join(' ');
 }
 
-function result({ argv, tool, recipe, harmless, related, suggestion }) {
+function result({ argv, tool, recipe, harmless, related, suggestion, typo }) {
   const shown = argv[0] === '>' ? `> ${quote(argv[1])}` : argv.map(quote).join(' ');
   const cmd = el('p', { className: 'cmd', textContent: `$ ${shown}` });
   if (harmless) return el('article', {}, cmd, el('p', { textContent: 'That only prints information, so there is nothing to undo.' }));
   if (!recipe) {
     const original = input.value;
-    const corrected = suggestion && correctedInput(argv, suggestion, original);
+    const corrected = suggestion && correctedInput(argv, typo, suggestion, original);
     const use = suggestion && el('p', {}, 'Did you mean ', corrected ? el('button', {
       type: 'button',
-      textContent: suggestion,
+      textContent: corrected,
       onclick: () => {
         if (input.value !== original) return;
         input.value = corrected;
