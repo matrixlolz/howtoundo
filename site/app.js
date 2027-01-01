@@ -33,15 +33,23 @@ function tested({ proven, steps }) {
   return proven.length === steps.length ? '. Our tests run this undo for real.' : `. Our tests run step ${proven.join(' and ')} for real.`;
 }
 
-function result({ argv, tool, recipe, harmless, related, suggestion }) {
+// Corrects only the mistyped word, so that "git -C web rebsae main" keeps its folder and its branch
+function corrected(line, typo, suggestion) {
+  const words = line.split(/(\s+)/);
+  const right = suggestion.split(' ')[1];
+  return words.filter((w) => w === typo).length === 1 ? words.map((w) => (w === typo ? right : w)).join('') : suggestion;
+}
+
+function result({ argv, tool, recipe, harmless, related, suggestion, typo }) {
   const shown = argv[0] === '>' ? `> ${quote(argv[1])}` : argv.map(quote).join(' ');
   const cmd = el('p', { className: 'cmd', textContent: `$ ${shown}` });
   if (harmless) return el('article', {}, cmd, el('p', { textContent: 'That only prints information, so there is nothing to undo.' }));
   if (!recipe) {
+    const line = suggestion && corrected(input.value, typo, suggestion);
     const use = suggestion && el('p', {}, 'Did you mean ', el('button', {
       type: 'button',
-      textContent: suggestion,
-      onclick: () => { input.value = suggestion; show(); },
+      textContent: line,
+      onclick: () => { input.value = line; show(); },
     }), '?');
     return el('article', {}, cmd, use, el('p', {}, 'No recipe for this yet. If you know the answer, ',
       el('a', { href: newRecipeUrl(tool, true), textContent: `add one for ${tool}` }), '. It is one small file.'),

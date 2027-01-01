@@ -236,6 +236,8 @@ test('a typo suggests a command without giving its undo steps', () => {
     assert.equal(result.recipe, null, line);
     assert.match(render([result], false), /Did you mean git rebase\?\n  No recipe/, line);
   }
+  // The website replaces only this word, so that the folder and the branch stay
+  assert.equal(lookup('git -C dir rebsae main', data)[0].typo, 'rebsae');
 });
 
 test('unrelated, harmless and known subcommands get no suggestion', () => {
