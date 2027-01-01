@@ -186,10 +186,13 @@ test('htu init works in PowerShell', () => {
       htu --json git commit -m "a b"
       function Get-History { param([int]$Count) [pscustomobject]@{ CommandLine = 'git commit -m "a b"' } }
       htu
+      function Get-History { param([int]$Count) [pscustomobject]@{ CommandLine = 'git add "C:\\my work\\a.txt"' } }
+      htu
+      htu git add C:\\work\\b.txt
     `], { encoding: 'utf8' });
     if (check.error?.code === 'ENOENT') continue;
     assert.equal(check.status, 0, `${shell}: ${check.stderr}`);
-    const [jsonPart, textPart] = check.stdout.split(/\r?\n(?=\$ )/);
+    const [jsonPart, textPart, lastPath, typedPath] = check.stdout.split(/\r?\n(?=\$ )/);
     const parsed = jsonPart.trim().split(/(?<=\])\s*(?=\[)/).map((chunk) => JSON.parse(chunk));
     assert.deepEqual(parsed[0][0].argv, ['git', 'reset', '--hard']);
     assert.deepEqual(parsed[1][0].argv, ['git', 'commit', '-m', 'a b']);
@@ -197,6 +200,8 @@ test('htu init works in PowerShell', () => {
     assert.equal(parsed[1][0].recipe.id, 'git/commit');
     assert.match(textPart, /git commit -m 'a b'/);
     assert.match(textPart, /git reset --soft HEAD~1/);
+    assert.match(lastPath, /git restore --staged -- 'C:\\my work\\a\.txt'/);
+    assert.match(typedPath, /git restore --staged -- 'C:\\work\\b\.txt'/);
   }
 });
 
