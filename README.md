@@ -100,9 +100,9 @@ Thank you to [everyone who has added one](https://github.com/matrixlolz/howtound
 
 [undo](https://github.com/edaywalid/undo) records file changes on Linux as they happen and can roll them back. It has to be set up before the mistake. howtoundo helps afterwards, and also covers things that are not files, such as a pushed branch or a stopped service.
 
-## How it was made
+## How answers are checked
 
-The first version was written largely with Claude, an AI model. That is why each recipe links to official documentation, and why most are run for real in our tests. If you find a wrong answer, please [report it](https://github.com/matrixlolz/howtoundo/issues/new/choose).
+Each recipe links to official documentation, and most are run for real in our tests. If you find a wrong answer, please [report it](https://github.com/matrixlolz/howtoundo/issues/new/choose).
 
 ## License
 
