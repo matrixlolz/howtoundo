@@ -60,7 +60,9 @@ Add one line to your shell's startup file. Then type `htu` right after a mistake
 | zsh | `~/.zshrc` | `eval "$(howtoundo --init zsh)"` |
 | fish | `~/.config/fish/config.fish` | `howtoundo --init fish \| source` |
 | nu | `~/.config/nushell/config.nu` | `source ~/.config/nushell/htu.nu` |
-| PowerShell | `$PROFILE` | `howtoundo --init powershell \| Out-String \| Invoke-Expression` |
+| PowerShell (paused) | `$PROFILE` | `howtoundo --init powershell \| Out-String \| Invoke-Expression` |
+
+PowerShell recovery advice is temporarily unavailable. The parser and recovery commands currently use POSIX shell syntax, so Windows paths, quotes and PowerShell aliases can change the meaning of commands. The generated PowerShell `htu` function refuses both history lookup and explicit arguments until native PowerShell support is verified. If you previously loaded the helper, regenerate and reload it before using `htu`; do not pass PowerShell commands directly to `howtoundo` or the website as a workaround.
 
 Nushell loads its setup from a file. Save the function first:
 

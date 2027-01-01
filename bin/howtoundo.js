@@ -15,6 +15,7 @@ const HELP = `howtoundo: type the command you regret, get the way back.
   howtoundo --init bash|zsh|fish|nu|powershell
                                       print a shell function, "htu", that
                                       looks up the last command you ran
+                                      (PowerShell helper temporarily paused)
 
 It only prints advice. It never runs anything.
 Exit codes: 0 found, 1 no recipe yet, 2 wrong usage.`;

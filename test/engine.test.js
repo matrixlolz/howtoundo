@@ -167,36 +167,43 @@ test('htu init prints a function for each supported shell', () => {
   assert.match(nu.stdout, /history/);
   assert.match(nu.stdout, /howtoundo \.\.\.\$rest/);
   const ps = run('--init', 'powershell');
-  assert.match(ps.stdout, /Get-History -Count 1/);
-  assert.match(ps.stdout, /howtoundo @args/);
+  assert.equal(ps.stdout.trim(), `function htu {
+  throw 'PowerShell recovery advice is temporarily unavailable: command parsing and quoting are POSIX-only.'
+}`);
+  assert.doesNotMatch(ps.stdout, /Get-History|\$args|howtoundo @args|Invoke-Expression/);
   const usage = run('--init', 'nosuchshell');
   assert.equal(usage.status, 2);
   assert.match(usage.stderr, /bash\|zsh\|fish\|nu\|powershell/);
   assert.match(run('--help').stdout, /bash\|zsh\|fish\|nu\|powershell/);
 });
 
-test('htu init works in PowerShell', () => {
+test('htu refuses recovery in PowerShell when a native shell is available', (t) => {
+  const cli = fileURLToPath(new URL('../bin/howtoundo.js', import.meta.url));
+  const init = spawnSync(process.execPath, [cli, '--init', 'powershell'], { encoding: 'utf8' });
+  assert.equal(init.status, 0, init.stderr);
+  let tested = 0;
   for (const shell of ['powershell', 'pwsh']) {
     const check = spawnSync(shell, ['-NoProfile', '-Command', `
       $ErrorActionPreference = 'Stop'
-      function howtoundo { & ${JSON.stringify(process.execPath)} bin/howtoundo.js @args }
-      howtoundo --init powershell | Out-String | Invoke-Expression
-      htu --json git reset --hard
-      htu --json git commit -m "a b"
-      function Get-History { param([int]$Count) [pscustomobject]@{ CommandLine = 'git commit -m "a b"' } }
-      htu
+      ${init.stdout}
+      function howtoundo { throw 'unexpected CLI invocation' }
+      function Get-History { throw 'unexpected history access' }
+      foreach ($mode in @('history', 'explicit')) {
+        try {
+          if ($mode -eq 'history') { htu } else { htu --json git -C 'C:\\work\\repo' reset --hard }
+          throw 'helper did not refuse'
+        } catch {
+          if ($_.Exception.Message -notmatch '^PowerShell recovery advice is temporarily unavailable:') { throw }
+          Write-Output 'blocked'
+        }
+      }
     `], { encoding: 'utf8' });
     if (check.error?.code === 'ENOENT') continue;
+    tested++;
     assert.equal(check.status, 0, `${shell}: ${check.stderr}`);
-    const [jsonPart, textPart] = check.stdout.split(/\r?\n(?=\$ )/);
-    const parsed = jsonPart.trim().split(/(?<=\])\s*(?=\[)/).map((chunk) => JSON.parse(chunk));
-    assert.deepEqual(parsed[0][0].argv, ['git', 'reset', '--hard']);
-    assert.deepEqual(parsed[1][0].argv, ['git', 'commit', '-m', 'a b']);
-    assert.equal(parsed[0][0].recipe.id, 'git/reset-hard');
-    assert.equal(parsed[1][0].recipe.id, 'git/commit');
-    assert.match(textPart, /git commit -m 'a b'/);
-    assert.match(textPart, /git reset --soft HEAD~1/);
+    assert.deepEqual(check.stdout.trim().split(/\r?\n/), ['blocked', 'blocked']);
   }
+  if (!tested) t.skip('No native PowerShell executable installed');
 });
 
 test('CLI exit codes and JSON', () => {
