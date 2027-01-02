@@ -42,7 +42,7 @@ test('the undo runs in the same place as the command', () => {
   assert.equal(undo('git -C repo commit -C HEAD'), 'git -C repo reset --soft HEAD~1');
   assert.equal(undo('docker --context prod compose -f a.yml -f b.yml up -d'), 'docker --context prod compose -f a.yml -f b.yml down');
   assert.equal(undo('docker compose down -v'), 'docker compose up -d');
-  assert.equal(undo('aws s3 rm s3://b/k --profile work'), 'aws --profile work s3api delete-object --bucket <bucket> --key <key> --version-id <marker-id>');
+  assert.equal(undo('aws s3 rm s3://b/k --profile work'), 'aws --profile work s3api list-object-versions --bucket <bucket> --prefix <key>');
   assert.equal(undo('terraform -chdir=infra state mv a.b a.c'), 'terraform -chdir=infra plan');
   assert.equal(undo('gh pr close 4 -R me/repo'), 'gh pr -R me/repo reopen 4');
   assert.equal(undo('kubectl --context "a; b" cordon n'), "kubectl --context 'a; b' uncordon n");

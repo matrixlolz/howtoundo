@@ -1,17 +1,18 @@
 command: aws s3 rm
 args: [uri]
 min_args: 1
+not_flags: [--no-sign-request, --request-payer, --no-verify-ssl, --ca-bundle]
 what: It deleted objects from an S3 bucket.
 undo: partial
 steps:
   - run: aws s3api list-object-versions --bucket <bucket> --prefix <key>
-    why: If the bucket has versioning, find the delete marker's VersionId
-  - run: aws s3api delete-object --bucket <bucket> --key <key> --version-id <marker-id>
-    why: Delete the marker, not a version. The object comes back. Repeat this for each object
-caveat: Without versioning, the objects are gone unless you have a backup or a replica.
+    why: For a versioned bucket, inspect each exact affected key and its version from before deletion
+caveat: Verify the original account, credentials, region and endpoint independently, including environment settings. A prefix may list several keys. Check the exact key and version and any newer changes. Restore verified earlier versions by copying them to the current version without deleting version history. Do not overwrite newer unrelated changes. Without retained versions, backups or replicas, deleted data cannot be recovered.
 source: https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html
 examples:
   - aws s3 rm s3://my-bucket/report.csv
+  - aws --endpoint-url https://example.invalid s3 rm s3://my-bucket/report.csv
   - aws --profile work s3 rm s3://my-bucket/logs --recursive --exclude '*.gz'
 not_examples:
   - aws s3 rm s3://my-bucket/report.csv --dryrun
+  - aws s3 rm s3://my-bucket/report.csv --request-payer requester
