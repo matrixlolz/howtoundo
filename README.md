@@ -50,6 +50,8 @@ howtoundo "git add . && git commit -m wip && git push"
 
 The last command comes first in the answer, because that is the order to undo them in.
 
+For commands with environment assignments or wrapper options (such as `sudo -u`), howtoundo withholds recovery steps rather than guess the original target. Verify the original working directory, credentials and execution context before using any recovery advice. It cannot detect settings inherited from your shell. Arguments containing control characters are also declined rather than silently changing a filename or other target.
+
 ### Look up the command you just ran
 
 Add one line to your shell's startup file. Then type `htu` right after a mistake.

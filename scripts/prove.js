@@ -26,9 +26,9 @@ function prove(r, root) {
   // A proof can put its own tools in ./bin, as the pip ones do
   const env = { PATH: `${cwd}/bin:${PATH}`, HOME: home, KUBECONFIG, NODE_EXTRA_CA_CERTS, LC_ALL: 'C', GIT_CONFIG_NOSYSTEM: '1', GIT_EDITOR: 'true' };
   const { setup, check, run, fill = {}, steps: picked, needs, input = 'y' } = r.proof;
-  const sh = (script, options = ['-euo', 'pipefail']) => {
+  const sh = (script, options = ['-euo', 'pipefail'], kubeEditor) => {
     const res = spawnSync('bash', ['--norc', ...options, '-c', script], {
-      cwd, env, encoding: 'utf8', timeout: needs ? 300_000 : 30_000, input: `${input}\n`.repeat(20),
+      cwd, env: kubeEditor === undefined ? env : { ...env, KUBE_EDITOR: kubeEditor }, encoding: 'utf8', timeout: needs ? 300_000 : 30_000, input: `${input}\n`.repeat(20),
     });
     return { ok: res.status === 0, out: `${res.stdout}${res.stderr}`.slice(-2000), stdout: res.stdout };
   };
@@ -43,7 +43,7 @@ function prove(r, root) {
 
   let res = sh(setup);
   if (!res.ok) return `setup failed\n${res.out}`;
-  res = sh(command);
+  res = sh(command, undefined, r.proof.kube_editor);
   if (!res.ok) return `the command failed: ${command}\n${res.out}`;
   // The check must fail after the command, otherwise it would prove nothing.
   if (passes().ok) return 'the check already passes before the undo, so it proves nothing';

@@ -227,10 +227,17 @@ test('a value nobody can know stays a placeholder', () => {
   const steps = (line) => lookup(line, data).flatMap((r) => r.recipe.steps.map((s) => s.run));
   assert.deepEqual(steps('git -C "$repo" add a.txt'), ['git -C <same-as-before> restore --staged -- a.txt']);
   assert.match(steps('kubectl --context=$c scale deploy/web --replicas=0')[0], /^kubectl --context=<same-as-before> /);
-  assert.deepEqual(steps("git add 'a\tb'"), ['git restore --staged -- <files>']);
+  const controlled = lookup("git add 'a\tb'", data)[0];
+  assert.equal(controlled.recipe, null);
+  assert.match(controlled.blockedReason, /control characters/);
+  assert.deepEqual(controlled.argv, []);
   const ps = (line, windows) => adapt(lookup(fromPowerShell(line), data), windows);
   assert.equal(ps('git -C "$repo" add a.txt')[0].recipe.steps[0].run, 'git -C <same-as-before> restore --staged -- a.txt');
-  for (const files of ['"a`tb"', '(Get-Item a)', '@files', '"$env:USERPROFILE\\a"']) {
+  const escaped = ps('git add "a`tb"')[0];
+  assert.equal(escaped.recipe, null);
+  assert.match(escaped.blockedReason, /control characters/);
+  assert.deepEqual(escaped.argv, []);
+  for (const files of ['(Get-Item a)', '@files', '"$env:USERPROFILE\\a"']) {
     assert.equal(ps(`git add ${files}`)[0].recipe.steps[0].run, 'git restore --staged -- <files>', files);
   }
 });

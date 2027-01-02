@@ -34,6 +34,7 @@ export function check({ tools, recipes }) {
       else if (type === 'object' && (typeof v?.setup !== 'string' || typeof v?.check !== 'string')) bad('"proof" needs "setup" and "check"');
     }
     if (errors.length > before) continue;
+    if (r.proof?.kube_editor !== undefined && (r.id !== 'kubectl/edit' || r.command !== 'kubectl edit' || r.proof.needs !== 'kubectl' || typeof r.proof.kube_editor !== 'string' || !r.proof.kube_editor.trim())) bad('"proof.kube_editor" must be nonempty text and is only allowed for the kubectl edit proof');
     if (r.proof?.needs && !NEEDS.includes(r.proof.needs)) bad(`"proof.needs" must be one of ${NEEDS.join(', ')}`);
     if (!['full', 'partial', 'none'].includes(r.undo)) bad('"undo" must be full, partial or none');
     if (r.undo !== 'full' && !r.caveat) bad('say what is lost in "caveat" when undo is not full');

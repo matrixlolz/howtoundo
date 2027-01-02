@@ -15,7 +15,7 @@ examples:
 proof:
   needs: kubectl
   steps: [1]
-  run: KUBE_EDITOR="sed -i s/busybox:1.36/busybox:1.37/" kubectl edit deployment/htu-edit
+  kube_editor: sed -i s/busybox:1.36/busybox:1.37/
   setup: |
     kubectl delete deployment htu-edit --ignore-not-found
     kubectl create deployment htu-edit --image=busybox:1.36

@@ -10,7 +10,11 @@ const VERDICT = {
 export function render(results, color) {
   const paint = (code, s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
   const out = [];
-  for (const { argv, tool, recipe, harmless, related, suggestion, alias } of results) {
+  for (const { argv, tool, recipe, harmless, related, suggestion, alias, blockedReason } of results) {
+    if (blockedReason) {
+      out.push('', paint('33', blockedReason));
+      continue;
+    }
     out.push('', paint('1', `$ ${argv[0] === '>' ? `> ${quote(argv[1])}` : argv.map(quote).join(' ')}`));
     if (!recipe) {
       if (harmless) out.push('  That only prints information, so there is nothing to undo.');

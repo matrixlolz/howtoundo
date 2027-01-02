@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
-import { joinArgv, lookup, title } from '../src/engine.js';
+import { lookupArgv, lookup, title } from '../src/engine.js';
 import { adapt, fromPowerShell } from '../src/powershell.js';
 import { INIT } from '../src/shell.js';
 import { render, renderList } from '../src/render.js';
@@ -74,8 +74,9 @@ function list() {
 
 function lookUp() {
   // One argument is a whole shell line; several were already split by the user's shell.
-  const one = powershell ? fromPowerShell(args[0]) : args[0];
-  let results = lookup(args.length === 1 ? one : joinArgv(args), data);
+  let results = args.length === 1
+    ? lookup(powershell ? fromPowerShell(args[0]) : args[0], data)
+    : lookupArgv(args, data);
   if (powershell) results = adapt(results, process.platform === 'win32');
   if (json) console.log(JSON.stringify(results, null, 2));
   else console.log(render(results, Boolean(process.stdout.isTTY) && !process.env.NO_COLOR));

@@ -1,13 +1,14 @@
 command: dotnet add package
 args: [package]
 min_args: 1
+not_flags: [-f, --framework, --project, -p, --file, -?, -h, --help]
 value_flags: [-v, --version, -s, --source, -f, --framework, --package-directory]
 what: It added a NuGet package to your project or changed the version the project uses.
 undo: partial
 steps:
   - run: dotnet remove package {package}
-    why: Remove the reference from the same project only if the package was new
-caveat: If the project already used this package, do not remove it. Find the old version in your project file's diff and run `dotnet add package <package> --version <old-version>` instead. If versions are shared, check Directory.Packages.props too.
+    why: After checking the exact project file and its diff, remove the reference only if it was new
+caveat: Before removing anything, confirm the current directory resolves to the exact project you changed and inspect its diff. If a reference already existed, restore its previous version or condition instead of removing it. In a centrally managed project, inspect Directory.Packages.props and restore only the affected version change after checking other projects that share it.
 next_time: In .NET 10 and later, pair `dotnet package add` with `dotnet package remove`.
 source: https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-package-remove
 examples:

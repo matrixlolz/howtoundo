@@ -92,6 +92,7 @@ A proof can also have these fields:
 | `steps` | Which steps to run, such as `[2]`, if they do not all apply |
 | `run` | The command to run, if the first example does not suit a test |
 | `fill` | For each `<placeholder>` in the steps, a command that prints its value |
+| `kube_editor` | For the kubectl edit proof only: the KUBE_EDITOR fixture used solely during the original edit command, never during setup or undo |
 | `input` | What to answer when a command asks a question. The default is `y` |
 | `windows` | Set it to `false` if the proof cannot work in Git Bash on Windows, for example because of file permissions |
 | `needs` | `network`, `sudo`, `systemd`, `docker`, `kubectl`, `terraform` or `brew` |

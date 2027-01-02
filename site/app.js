@@ -40,7 +40,8 @@ function corrected(line, typo, suggestion) {
   return words.filter((w) => w === typo).length === 1 ? words.map((w) => (w === typo ? right : w)).join('') : suggestion;
 }
 
-function result({ argv, tool, recipe, harmless, related, suggestion, typo }) {
+function result({ argv, tool, recipe, harmless, related, suggestion, typo, blockedReason }) {
+  if (blockedReason) return el('article', {}, el('p', { className: 'verdict partial', textContent: blockedReason }));
   const shown = argv[0] === '>' ? `> ${quote(argv[1])}` : argv.map(quote).join(' ');
   const cmd = el('p', { className: 'cmd', textContent: `$ ${shown}` });
   if (harmless) return el('article', {}, cmd, el('p', { textContent: 'That only prints information, so there is nothing to undo.' }));

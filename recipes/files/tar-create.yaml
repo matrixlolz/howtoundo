@@ -8,10 +8,10 @@ what: It created an archive from the source files, possibly overwriting an older
 undo: partial
 steps:
   - run: ls -l -- <archive>
-    why: Replace <archive> with the quoted local archive path supplied to -f or --file. Check that this is the archive you just created and that the original files are intact
+    why: Replace <archive> with the quoted local archive path supplied to -f or --file. Check that this is a new, ordinary local archive file, not a symbolic link or device, and that every original file is intact
   - run: rm -i -- <archive>
     why: Only if the archive was newly created and no longer needed, confirm its removal. Do not remove the original files
-caveat: If the archive already existed, creating it may have overwritten its previous contents; deleting the new archive cannot bring them back. Keep it and look for an older backup instead. These steps apply only to an ordinary local archive file, not a stream, tape, or remote target.
+caveat: If the archive already existed, creating it may have overwritten its previous contents; deleting the new archive cannot bring them back. Keep it and look for an older backup instead. If you cannot confirm the archive is a newly created ordinary local file, all original files remain intact, and no special tar options were used, stop before deleting anything. The lookup supports only simple create commands and cannot inspect the filesystem.
 next_time: Choose a new archive filename and check whether it exists before creating it.
 source: https://www.gnu.org/software/tar/manual/tar.pdf#page=15
 examples:

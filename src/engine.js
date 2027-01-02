@@ -4,6 +4,10 @@ const WRAPPERS = { sudo: ['-u', '-g', '-h', '-p'], doas: ['-u'], command: [], ti
 // Tools that only print. "cat a > b" is still looked up, as a redirect.
 const PRINTS = ['cat', 'date', 'df', 'diff', 'du', 'echo', 'file', 'grep', 'head', 'history', 'id', 'less', 'ls', 'man', 'printf', 'ps', 'pwd', 'stat', 'tail', 'wc', 'which', 'whoami'];
 const NO_CHANGE_FLAGS = ['--help', '--dry-run', '-dry-run', '--dryrun']; // terraform uses a single dash, aws no second one
+// A control character within a token can be part of a real filename. It cannot
+// safely be removed from the token and then used as a recovery target.
+const hasControl = (s) => /[\x00-\x1f\x7f-\x9f]/.test(s);
+const CONTROL_REASON = 'Cannot safely suggest recovery: an argument contains control characters. Removing them could refer to a different file or resource.';
 
 /** Split a shell line into simple commands, each an argv array. `> file` becomes its own [">", file]. */
 export const parse = (line) => split(line).map((c) => c.argv);
@@ -77,7 +81,7 @@ function split(line) {
       } else redirect = op;
     } else if (c === '&' || c === '|' || c === ';' || c === '\n') {
       endCommand();
-    } else if (/\s/.test(c)) {
+    } else if (c === ' ' || c === '\t') {
       endWord();
     } else push(c);
   }
@@ -89,16 +93,27 @@ function split(line) {
 function unwrap(argv) {
   const a = [...argv];
   let sudo = false;
+  let unsafeContext = false;
+  const unsafeControl = argv.some(hasControl);
   for (;;) {
-    while (/^[A-Za-z_]\w*=/.test(a[0] ?? '')) a.shift();
-    const valueFlags = WRAPPERS[a[0]];
+    while (/^[A-Za-z_]\w*=/.test(a[0] ?? '')) {
+      unsafeContext = true;
+      a.shift();
+    }
+    const valueFlags = Object.hasOwn(WRAPPERS, a[0]) ? WRAPPERS[a[0]] : undefined;
     if (!valueFlags || a.length === 1) break;
-    // "sudo -u someone" is not repeated in the steps, only plain sudo
-    if (a.shift() === 'sudo' && !a[0].startsWith('-')) sudo = true;
-    while (a[0]?.startsWith('-')) if (valueFlags.includes(a.shift())) a.shift();
+    // Only plain sudo is preserved in the advice. Never guess wrapper options,
+    // alternate users or environment overrides: they can select another target.
+    const wrapper = a.shift();
+    if (wrapper === 'sudo' && !a[0].startsWith('-')) sudo = true;
+    if (wrapper === 'doas') unsafeContext = true;
+    while (a[0]?.startsWith('-')) {
+      unsafeContext = true;
+      if (valueFlags.includes(a.shift())) a.shift();
+    }
   }
   if (a.length) a[0] = a[0].split('/').pop() || a[0];
-  return { argv: a, sudo };
+  return { argv: a, sudo, unsafeContext, unsafeControl };
 }
 
 const startsWith = (words, start) => start.every((w, i) => words[i] === w);
@@ -200,7 +215,10 @@ export function quote(s) {
 }
 
 /** Join arguments that the user's shell already expanded, so a leading "~" left in one is literal. */
-export const joinArgv = (args) => args.map((a) => (a.startsWith('~') ? `'~'${a.slice(1) && quote(a.slice(1))}` : quote(a))).join(' ');
+export const joinArgv = (args) => {
+  if (args.some(hasControl)) throw new RangeError(CONTROL_REASON);
+  return args.map((a) => (a.startsWith('~') ? `'~'${a.slice(1) && quote(a.slice(1))}` : quote(a))).join(' ');
+};
 
 const fill = (text, values) =>
   text.replace(/\{([a-z][a-z_]*)\}/g, (_, name) => values[name]?.map(quote).join(' ') ?? `<${name.replaceAll('_', '-')}>`);
@@ -234,7 +252,56 @@ function suggest(tool, word, related) {
   if (close.length === 1) return tool + ' ' + close[0];
 }
 
-function matchOne({ argv, sudo }, { recipes, tools }) {
+function blocked(blockedReason) {
+  return { argv: [], tool: null, recipe: null, harmless: false, related: [], blockedReason };
+}
+
+// The create-archive recipe suggests deletion. Only recognize a narrow tar syntax
+// with an explicit ordinary-looking local file and at least one source. Unknown
+// options, including GNU abbreviations or attached short option values, are not
+// safe to guess about. This cannot test the filesystem or whether a file existed.
+function simpleTarCreate(args) {
+  let archive, create = false, sources = 0, endOptions = false;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (endOptions) { sources++; continue; }
+    if (a === '--') { endOptions = true; continue; }
+    if (!a.startsWith('-')) { sources++; continue; }
+    if (sources) return false;
+    if (a === '--create') {
+      if (create) return false;
+      create = true;
+    } else if (a === '--file' || a.startsWith('--file=')) {
+      if (archive !== undefined) return false;
+      archive = a === '--file' ? args[++i] : a.slice('--file='.length);
+      if (!archive) return false;
+    } else if (['--verbose', '--gzip', '--bzip2', '--xz', '--zstd'].includes(a)) {
+      continue;
+    } else if (/^-[czjJvf]+$/.test(a)) {
+      const flags = a.slice(1);
+      if (flags.includes('c')) {
+        if (create || flags.indexOf('c') !== flags.lastIndexOf('c')) return false;
+        create = true;
+      }
+      if (flags.includes('f')) {
+        if (archive !== undefined || !flags.endsWith('f') || flags.indexOf('f') !== flags.lastIndexOf('f')) return false;
+        archive = args[++i];
+        if (!archive) return false;
+      }
+    } else return false;
+  }
+  return create && sources > 0 && !!archive && !/^[-~]/.test(archive) &&
+    !/[:$`*?\[\]\x00-\x1f\x7f-\x9f]/.test(archive) && !archive.endsWith('/') &&
+    !archive.split('/').includes('..') && !['.', './'].includes(archive) &&
+    !/^\/(dev|proc|sys|run)(\/|$)/.test(archive);
+}
+
+function matchOne({ argv, sudo, unsafeContext, unsafeControl }, { recipes, tools }) {
+  // Decline before filling templates: quote() strips terminal control bytes.
+  if (unsafeControl) return blocked(CONTROL_REASON);
+  // A stripped wrapper option may contain credentials or an unparsed value.
+  // Do not repeat its arguments or suggest a command in an unknown context.
+  if (unsafeContext) return blocked('Cannot safely suggest recovery for this command: its environment or wrapper options may alter the execution context. Verify the original target and identity first.');
   const [tool, ...args] = expand(argv, tools);
   const { value_flags = {}, where = {}, harmless: reads = [] } = tools[tool] ?? {};
   if (tool === 'tar' && /^[a-zA-Z]/.test(args[0] ?? '')) args[0] = `-${args[0]}`; // `tar xzf` means `tar -xzf`
@@ -247,6 +314,7 @@ function matchOne({ argv, sudo }, { recipes, tools }) {
   for (const r of recipes) {
     const [name, ...sub] = r.command.split(' ');
     if (name !== tool) continue;
+    if (r.id === 'files/tar-create' && !simpleTarCreate(args)) continue;
     const { flags, words, places } = read(r.value_flags);
     if (NO_CHANGE_FLAGS.some((f) => flags.has(f))) { harmless = true; continue; }
     if (!startsWith(words, sub)) continue;
@@ -301,4 +369,10 @@ export function title(r) {
 /** Look up every command in a shell line. Undoing goes backwards, so the last command comes first. */
 export function lookup(line, data) {
   return split(line).map((command) => matchOne(command, data)).reverse();
+}
+
+// Already-tokenized CLI input must be checked before joinArgv can alter it.
+export function lookupArgv(args, data) {
+  if (args.some(hasControl)) return [blocked(CONTROL_REASON)];
+  return lookup(joinArgv(args), data);
 }
