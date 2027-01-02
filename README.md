@@ -93,6 +93,8 @@ examples:
   - docker pause web
 ```
 
+If you would rather write code, there are issues for that too, for the command-line tool, the website and the shells.
+
 [CONTRIBUTING.md](CONTRIBUTING.md) explains the format, and the [good first issues](https://github.com/matrixlolz/howtoundo/labels/good%20first%20issue) walk you through one step by step. [WANTED.md](WANTED.md) lists more commands.
 
 Thank you to [everyone who has added one](https://github.com/matrixlolz/howtoundo/graphs/contributors).
