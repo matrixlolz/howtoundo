@@ -1,0 +1,28 @@
+command: git notes add
+flags: [-f|--force]
+not_flags: [--ref]
+value_flags: [-m, --message, -F, --file, -C, --reuse-message, -c, --reedit-message]
+args: [commit]
+what: It wrote a note on a commit and replaced the note that was there. The commit itself did not change.
+undo: full
+steps:
+  - run: git log -p refs/notes/commits
+    why: Find the old text. In the line that starts with "index", the hash before the two dots is the old note
+  - run: git notes add -f -C <old-note> {commit}
+    why: Put the old note back. If you did not name a commit, it was the one you were on
+caveat: If the log says "new file", the commit had no note before, so run `git notes remove <commit>` instead. If you pushed your notes, the copy on the server stays.
+next_time: Run `git notes append` to add to a note without replacing it.
+source: https://git-scm.com/docs/git-notes
+examples:
+  - git notes add -f -m "Tested on staging"
+  - git notes add --force -m "Tested on staging" HEAD~1
+not_examples:
+  - git notes add -m "Tested on staging"
+proof:
+  fill:
+    commit: |
+      echo HEAD
+    old-note: |
+      git log -1 -p refs/notes/commits | sed -n 's/^index \([0-9a-f]*\)\.\..*/\1/p'
+  setup: git init -q; git commit -q --allow-empty -m first; git notes add -m old
+  check: test "$(git notes show)" = old
