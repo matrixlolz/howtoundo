@@ -148,7 +148,12 @@ function readArgs(args, { before = [], anywhere = [] }, where) {
       if (!a.startsWith('--')) flags.add(a.slice(0, 2));
       continue;
     }
-    for (const ch of name.slice(1)) flags.add(`-${ch}`); // -rf means -r -f
+    for (const [at, ch] of [...name.slice(1)].entries()) { // -rf means -r -f
+      flags.add(`-${ch}`);
+      if (!takesValue(`-${ch}`)) continue;
+      if (at === name.length - 2 && name === a) i++; // in `-am "text"`, the text belongs to -m
+      break;
+    }
   }
   return { flags, words, places };
 }
