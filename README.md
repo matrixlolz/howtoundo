@@ -33,13 +33,13 @@ It covers git, docker, kubectl, helm, npm, yarn, pip, apt, brew, systemctl, terr
 You need Node.js 20 or newer.
 
 ```sh
-npx github:matrixlolz/howtoundo git commit --amend
+npx howtoundo git commit --amend
 ```
 
 To keep it:
 
 ```sh
-npm install -g github:matrixlolz/howtoundo
+npm install -g howtoundo
 ```
 
 Put quotes around anything that contains `&&`, `;`, `|` or `>`:
