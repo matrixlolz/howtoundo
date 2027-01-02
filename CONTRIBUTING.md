@@ -1,15 +1,21 @@
 # Contributing
 
-The most useful thing you can add is a recipe: one YAML file that says how to undo one command.
+There are two ways to help: add a recipe, which is one YAML file that says how to undo one command, or [change the code](#change-the-code) of the command-line tool and the website. The [good first issues](https://github.com/matrixlolz/howtoundo/labels/good%20first%20issue) hold both kinds.
+
+## How it goes
+
+1. Comment on the issue and start. You do not have to ask first or wait to be assigned.
+2. If somebody else has already commented, take another one. When nothing has come of a comment after a week, the issue is free again.
+3. Open the pull request as soon as it works. A draft is fine if you want to ask something.
+4. On your first pull request, GitHub holds the checks until a maintainer starts them. That happens to everyone and says nothing about your change.
+5. We read it, run the checks and merge it, or say what is missing.
 
 ## Add a recipe
 
-1. Pick a command from [WANTED.md](WANTED.md), or any other command you know well. The [good first issues](https://github.com/matrixlolz/howtoundo/labels/good%20first%20issue) are for people who are new here, so please take one of those and leave the rest for others.
+1. Pick a command from [WANTED.md](WANTED.md), or any other command you know well. The good first issues are for people who are new here, so please take one of those and leave the rest for others.
 2. Create `recipes/<tool>/<name>.yaml`. You can do this on the GitHub website.
 3. Try the undo yourself.
 4. Open a pull request. The checks tell you if something is missing.
-
-On your first pull request, GitHub holds the checks until a maintainer starts them. That happens to everyone and says nothing about your change.
 
 To run the checks on your computer, use Node.js 20 or newer. On Windows, run them in Git Bash:
 
@@ -104,4 +110,16 @@ Please contribute as yourself, from one account. We merge work that a person sta
 
 ## Change the code
 
-`src/engine.js` finds the recipe, and the website runs the same file. `bin/` holds the command-line tool, `site/` the website and `scripts/` the checks. Please open an issue before a large change.
+| Where | What |
+| --- | --- |
+| `bin/howtoundo.js` | The command-line tool |
+| `src/engine.js` | Finds the recipe for a command. The website runs the same file, so it cannot use Node.js modules |
+| `src/render.js` | Writes the answer in the terminal |
+| `src/shell.js` | The `htu` function for each shell |
+| `site/` | The home page of the website |
+| `scripts/` | Builds the website, checks the recipes and runs the proofs |
+| `test/engine.test.js` | All tests of the code |
+
+For a quick check while you work, `npm run build` and `node --test` take a few seconds. To see the website, run `npm run build` and open `dist/site` with any local web server, for example `npx serve dist/site`.
+
+Please add a test for what you change, and open an issue before a large change.

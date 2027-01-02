@@ -62,7 +62,7 @@ Add one line to your shell's startup file. Then type `htu` right after a mistake
 | nu | `~/.config/nushell/config.nu` | `source ~/.config/nushell/htu.nu` |
 | PowerShell (paused) | `$PROFILE` | `howtoundo --init powershell \| Out-String \| Invoke-Expression` |
 
-PowerShell recovery advice is temporarily unavailable. Basic Windows path and quote handling has improved, but variable expansion, escapes, aliases and recovery-command syntax can still change the meaning or target of a command. The generated PowerShell `htu` function and the explicit `--powershell` CLI mode refuse recovery advice until native PowerShell support is verified. If you previously loaded the helper, regenerate and reload it before using `htu`; do not pass PowerShell commands directly to `howtoundo` or the website as a workaround.
+PowerShell recovery advice is temporarily unavailable. Some path, quote and dynamic-value handling has improved, but not all escapes, aliases, already expanded arguments or recovery-command syntax are supported. The generated PowerShell `htu` function and the explicit `--powershell` CLI mode refuse recovery advice until native PowerShell support is verified. If you previously loaded the helper, regenerate and reload it before using `htu`; do not pass PowerShell commands directly to `howtoundo` or the website as a workaround.
 
 Nushell loads its setup from a file. Save the function first:
 
@@ -94,6 +94,8 @@ source: https://docs.docker.com/reference/cli/docker/container/unpause/
 examples:
   - docker pause web
 ```
+
+If you would rather write code, there are issues for that too, for the command-line tool, the website and the shells.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains the format, and the [good first issues](https://github.com/matrixlolz/howtoundo/labels/good%20first%20issue) walk you through one step by step. [WANTED.md](WANTED.md) lists more commands.
 
