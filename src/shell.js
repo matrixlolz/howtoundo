@@ -30,17 +30,9 @@ end`,
     howtoundo ...$rest
   }
 }`,
-  powershell: String.raw`function htu {
-  if ($args.Count -gt 0) {
-    howtoundo --powershell @args
-  } else {
-    $last = (Get-History -Count 1).CommandLine
-    if ($last) {
-      if ($PSVersionTable.PSVersion -lt [version]'7.3' -or $PSNativeCommandArgumentPassing -eq 'Legacy') {
-        $last = $last -replace '(\\*)"', '$1$1\"'
-      }
-      howtoundo --powershell $last
-    }
-  }
+  // Keep the profile entry point, but do not parse or render PowerShell commands
+  // with the POSIX engine: both history text and already split argv are unsafe.
+  powershell: `function htu {
+  throw 'PowerShell recovery advice is temporarily unavailable: command parsing and recovery syntax are not fully supported.'
 }`,
 };

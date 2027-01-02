@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { joinArgv, lookup, title } from '../src/engine.js';
-import { adapt, fromPowerShell } from '../src/powershell.js';
 import { INIT } from '../src/shell.js';
 import { render, renderList } from '../src/render.js';
 
@@ -16,6 +15,7 @@ const HELP = `howtoundo: type the command you regret, get the way back.
   howtoundo --init bash|zsh|fish|nu|powershell
                                       print a shell function, "htu", that
                                       looks up the last command you ran
+                                      (PowerShell helper temporarily paused)
 
 It only prints advice. It never runs anything.
 Exit codes: 0 found, 1 no recipe yet, 2 wrong usage.`;
@@ -27,9 +27,9 @@ function fail(message) {
 
 const args = process.argv.slice(2);
 let json = false;
-let powershell = false; // set by the htu function for PowerShell
-if (args[0] === '--powershell') { powershell = true; args.shift(); }
 if (args[0] === '--json') { json = true; args.shift(); }
+// Older generated helpers may still call this mode; do not fall back to POSIX advice.
+if (args[0] === '--powershell') fail('PowerShell recovery advice is temporarily unavailable: command parsing and recovery syntax are not fully supported.');
 
 if (!args.length || ['--help', '-h'].includes(args[0])) {
   console.log(HELP);
@@ -74,9 +74,8 @@ function list() {
 
 function lookUp() {
   // One argument is a whole shell line; several were already split by the user's shell.
-  const one = powershell ? fromPowerShell(args[0]) : args[0];
-  let results = lookup(args.length === 1 ? one : joinArgv(args), data);
-  if (powershell) results = adapt(results, process.platform === 'win32');
+  const line = args.length === 1 ? args[0] : joinArgv(args);
+  const results = lookup(line, data);
   if (json) console.log(JSON.stringify(results, null, 2));
   else console.log(render(results, Boolean(process.stdout.isTTY) && !process.env.NO_COLOR));
   process.exitCode = results.some((r) => r.recipe) ? 0 : 1;
