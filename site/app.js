@@ -33,11 +33,16 @@ function tested({ proven, steps }) {
   return proven.length === steps.length ? '. Our tests run this undo for real.' : `. Our tests run step ${proven.join(' and ')} for real.`;
 }
 
-// Corrects only the mistyped word, so that "git -C web rebsae main" keeps its folder and its branch
-function corrected(line, typo, suggestion) {
-  const words = line.split(/(\s+)/);
-  const right = suggestion.split(' ')[1];
-  return words.filter((w) => w === typo).length === 1 ? words.map((w) => (w === typo ? right : w)).join('') : suggestion;
+// Only offer an automatic edit when the parsed arguments preserve the entire
+// original command. A bare suggestion must never discard its context.
+function correctedInput(argv, typo, suggestion, original) {
+  const [tool, subcommand, ...rest] = suggestion.split(' ');
+  const simple = /^[A-Za-z0-9][A-Za-z0-9_.+-]*$/;
+  const index = argv.indexOf(typo);
+  if (rest.length || !simple.test(subcommand ?? '') || !simple.test(typo ?? '') ||
+      argv[0] !== tool || index <= 0 || index !== argv.lastIndexOf(typo) ||
+      original !== argv.map(quote).join(' ')) return null;
+  return argv.map((word, i) => quote(i === index ? subcommand : word)).join(' ');
 }
 
 function result({ argv, tool, recipe, harmless, related, suggestion, typo }) {
@@ -45,12 +50,18 @@ function result({ argv, tool, recipe, harmless, related, suggestion, typo }) {
   const cmd = el('p', { className: 'cmd', textContent: `$ ${shown}` });
   if (harmless) return el('article', {}, cmd, el('p', { textContent: 'That only prints information, so there is nothing to undo.' }));
   if (!recipe) {
-    const line = suggestion && corrected(input.value, typo, suggestion);
-    const use = suggestion && el('p', {}, 'Did you mean ', el('button', {
+    const original = input.value;
+    const corrected = suggestion && correctedInput(argv, typo, suggestion, original);
+    const use = suggestion && el('p', {}, 'Did you mean ', corrected ? el('button', {
       type: 'button',
-      textContent: line,
-      onclick: () => { input.value = line; show(); },
-    }), '?');
+      textContent: corrected,
+      onclick: () => {
+        if (input.value !== original) return;
+        input.value = corrected;
+        show();
+      },
+    }) : el('code', { textContent: suggestion }), '?',
+    !corrected && ' Correct the original command manually, keeping its arguments and context.');
     return el('article', {}, cmd, use, el('p', {}, 'No recipe for this yet. If you know the answer, ',
       el('a', { href: newRecipeUrl(tool, true), textContent: `add one for ${tool}` }), '. It is one small file.'),
       related.length > 0 && el('p', { textContent: `Other ${tool} commands it knows:` }),
