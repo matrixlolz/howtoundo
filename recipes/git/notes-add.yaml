@@ -1,0 +1,27 @@
+command: git notes add
+not_flags: [-f|--force, --ref]
+value_flags: [-m, --message, -F, --file, -C, --reuse-message, -c, --reedit-message]
+args: [commit]
+what: It attached a note to a commit. The commit itself did not change.
+undo: full
+steps:
+  - run: git notes remove {commit}
+    why: Remove the note. If you did not name a commit, it went to the one you were on, which is HEAD if you have not moved since
+caveat: If the commit already had a note and you changed it in the editor, do not remove it. Find the old text with `git log -p refs/notes/commits`. If you pushed your notes, the copy on the server stays.
+source: https://git-scm.com/docs/git-notes
+examples:
+  - git notes add -m "Tested on staging"
+  - git notes add -m "Tested on staging" HEAD~1
+  - git notes add
+not_examples:
+  - git notes add -f -m "Tested on staging"
+  - git notes --ref=review add -m "Looks good"
+  - git notes show
+proof:
+  fill:
+    commit: |
+      echo HEAD
+  setup: git init -q; git commit -q --allow-empty -m first
+  check: |
+    test -z "$(git notes list)"
+    ! git notes show
