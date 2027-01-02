@@ -1,7 +1,9 @@
 {
   "name": "howtoundo",
   "version": "0.1.0",
-  "description": "Type the command you regret. Get the way back.",
+  "description": "Type the command you regret and get the way back: how to undo git, docker, kubectl, npm, terraform and other commands, and what is gone for good.",
+  "homepage": "https://matrixlolz.github.io/howtoundo/",
+  "bugs": "https://github.com/matrixlolz/howtoundo/issues",
   "type": "module",
   "bin": { "howtoundo": "bin/howtoundo.js" },
   "exports": "./src/engine.js",
@@ -14,7 +16,7 @@
     "test": "npm run build && node --test && npm run prove",
     "prepare": "npm run build"
   },
-  "keywords": ["undo", "cli", "terminal", "git", "docker", "kubernetes", "shell", "recovery"],
+  "keywords": ["undo", "cli", "terminal", "git", "docker", "kubernetes", "shell", "recovery", "terraform", "command-line", "cheatsheet"],
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/matrixlolz/howtoundo.git" },
   "devDependencies": { "yaml": "^2.0.0" }

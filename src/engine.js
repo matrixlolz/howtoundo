@@ -176,6 +176,11 @@ const isFolder = (words, specs) => words.length > specs.length || (words.length 
 
 const hasFlag = (flags, spec) => spec.split('|').some((f) => flags.has(f));
 
+// Nobody can tell what "$(docker ps -q)" or "$DIR" stood for, and a name with a tab in it cannot be shown.
+// Both stay a <placeholder>.
+// eslint-disable-next-line no-control-regex
+const unknown = (word) => /[$`\x00-\x1f\x7f-\x9f]/.test(word);
+
 function bind(specs, words) {
   const values = {};
   const variadic = specs.findIndex((s) => s.endsWith('...'));
@@ -184,8 +189,7 @@ function bind(specs, words) {
   specs.forEach((spec, i) => {
     const take = i === variadic ? Math.max(0, rest.length - after) : 1;
     const got = rest.splice(0, take);
-    // Nobody can tell what "$(docker ps -q)" or "$DIR" stood for, so it stays a <placeholder>
-    if (!got.length || got.some((w) => /[$`]/.test(w))) return;
+    if (!got.length || got.some(unknown)) return;
     values[argName(spec)] = spec.endsWith('/') ? got.map((w) => w.replace(/(.)\/+$/, '$1')) : got;
   });
   // One file moved into a folder: say exactly where it is now
@@ -214,10 +218,13 @@ export const joinArgv = (args) => {
 const fill = (text, values) =>
   text.replace(/\{([a-z][a-z_]*)\}/g, (_, name) => values[name]?.map(quote).join(' ') ?? `<${name.replaceAll('_', '-')}>`);
 
+// "-C", "$repo" is shown as -C <same-as-before>, and "--context=$c" as --context=<same-as-before>
+const place = (word) => (unknown(word) ? `${/^(--[\w-]+=|-\w)?/.exec(word)[0]}<same-as-before>` : quote(word));
+
 /** Repeat the flags that say where the command ran, so that the undo does not hit another cluster or folder. */
 function inPlace(run, places) {
   const commands = Object.keys(places).sort((a, b) => b.length - a.length);
-  return commands.reduce((step, c) => (`${step} `.startsWith(`${c} `) ? `${c} ${places[c].map(quote).join(' ')}${step.slice(c.length)}` : step), run);
+  return commands.reduce((step, c) => (`${step} `.startsWith(`${c} `) ? `${c} ${places[c].map(place).join(' ')}${step.slice(c.length)}` : step), run);
 }
 
 // One missing, extra or replaced letter, or an adjacent swap.

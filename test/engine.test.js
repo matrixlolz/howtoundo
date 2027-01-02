@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { check } from '../scripts/check.js';
 import { joinArgv, lookup, parse, quote } from '../src/engine.js';
-import { fromPowerShell, toPowerShell } from '../src/powershell.js';
+import { adapt, fromPowerShell, toPowerShell } from '../src/powershell.js';
 import { render } from '../src/render.js';
 import { newRecipeUrl } from '../src/links.js';
 
@@ -215,6 +215,36 @@ test('PowerShell lines keep their paths and quotes', () => {
   const run = (...a) => spawnSync(process.execPath, [fileURLToPath(new URL('../bin/howtoundo.js', import.meta.url)), '--powershell', ...a], { encoding: 'utf8' }).stdout;
   assert.match(run(String.raw`git add C:\work\a.txt`), /git restore --staged -- 'C:\\work\\a\.txt'/);
   assert.match(run('git', 'add', String.raw`C:\work\a.txt`), /git restore --staged -- 'C:\\work\\a\.txt'/);
+});
+
+test('a value nobody can know stays a placeholder', () => {
+  const steps = (line) => lookup(line, data).flatMap((r) => r.recipe.steps.map((s) => s.run));
+  assert.deepEqual(steps('git -C "$repo" add a.txt'), ['git -C <same-as-before> restore --staged -- a.txt']);
+  assert.match(steps('kubectl --context=$c scale deploy/web --replicas=0')[0], /^kubectl --context=<same-as-before> /);
+  const controlled = lookup("git add 'a\tb'", data)[0];
+  assert.equal(controlled.recipe, null);
+  assert.match(controlled.blockedReason, /control characters/);
+  assert.deepEqual(controlled.argv, []);
+  const ps = (line, windows) => adapt(lookup(fromPowerShell(line), data), windows);
+  assert.equal(ps('git -C "$repo" add a.txt')[0].recipe.steps[0].run, 'git -C <same-as-before> restore --staged -- a.txt');
+  const escaped = ps('git add "a`tb"')[0];
+  assert.equal(escaped.recipe, null);
+  assert.match(escaped.blockedReason, /control characters/);
+  assert.deepEqual(escaped.argv, []);
+  for (const files of ['(Get-Item a)', '@files', '"$env:USERPROFILE\\a"']) {
+    assert.equal(ps(`git add ${files}`)[0].recipe.steps[0].run, 'git restore --staged -- <files>', files);
+  }
+});
+
+test('steps for PowerShell use its own commands and quotes', () => {
+  const ps = (line, windows) => adapt(lookup(fromPowerShell(line), data), windows)[0];
+  assert.equal(toPowerShell("npm uninstall @vue/cli 'a @b'"), "npm uninstall '@vue/cli' 'a @b'");
+  assert.equal(ps(String.raw`git worktree add C:\x\y`).recipe.steps[1].run, String.raw`git branch -d -- "$(Split-Path -Leaf 'C:\x\y')"`);
+  assert.equal(toPowerShell('test -s a || git rm -- a'), 'if (-not (Get-Item -Force a).Length) { git rm -- a }');
+  assert.equal(ps('rm a.txt').recipe.id, 'files/rm');
+  assert.equal(ps('rm a.txt', true).recipe, null);
+  assert.match(render([ps('rm a.txt', true)]), /rm runs Remove-Item/);
+  assert.equal(ps('git add a.txt', true).recipe.id, 'git/add');
 });
 
 test('CLI exit codes and JSON', () => {

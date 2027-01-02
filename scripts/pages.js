@@ -23,7 +23,7 @@ const head = (heading, description, path, up) => `<!doctype html>
 <body>
 <header>
   <a class="name" href="${up}">howtoundo</a>
-  <a href="${REPO}">GitHub</a>
+  <nav><a href="${REPO}/labels/good%20first%20issue">Help out</a> <a href="${REPO}">GitHub</a></nav>
 </header>`;
 
 function page(r, data) {
