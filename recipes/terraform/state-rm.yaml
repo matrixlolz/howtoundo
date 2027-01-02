@@ -1,17 +1,17 @@
 command: terraform state rm
 args: [addresses...]
 min_args: 1
-not_flags: [-state, -state-out]
+not_flags: [-state, -state-out, -backup, -backup-out, -var, -var-file, -ignore-remote-version]
 what: It made Terraform forget a resource, or everything in it if the address was a module. The real resources still exist.
 undo: partial
 steps:
   - run: terraform plan
-    why: Find what it forgot. That is what the plan now wants to create
+    why: Compare proposed creations with the original removal output or saved state. Other unrelated changes may also appear
   - run: terraform import <address> <id>
-    why: Track it again, one resource at a time, using the ID from your provider
+    why: Track each independently verified missing resource instance using its exact address and provider ID
   - run: terraform plan
     why: Check that no changes are planned
-caveat: Give `terraform plan` the same `-var` and `-var-file` options as usual. Do not apply before the last plan is clean, or Terraform creates the resources a second time. Some resource types cannot be imported.
+caveat: Verify the original backend, workspace, configuration and provider. Use the same usual variable options (such as -var and -var-file) for plan and import where applicable. Do not assume all planned creations were removed by this command. Do not apply if Terraform still proposes creating or destroying unexpected resources. Some resource types cannot be imported, and import may not restore the original state exactly.
 next_time: Add `-dry-run` to see everything that an address matches.
 source: https://developer.hashicorp.com/terraform/cli/commands/state/rm
 examples:
@@ -21,6 +21,10 @@ not_examples:
   - terraform state rm
   - terraform state rm -dry-run aws_s3_bucket.logs
   - terraform state rm -state=other.tfstate aws_s3_bucket.logs
+  - terraform state rm -var-file=prod.tfvars aws_s3_bucket.logs
+  - terraform state rm -var 'env=prod' aws_s3_bucket.logs
+  - terraform state rm -backup=other.tfstate aws_s3_bucket.logs
+  - terraform state rm -ignore-remote-version aws_s3_bucket.logs
 proof:
   needs: terraform
   run: |
