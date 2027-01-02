@@ -3,26 +3,16 @@ flags: [-f|--force]
 not_flags: [--ref]
 value_flags: [-m, --message, -F, --file, -C, --reuse-message, -c, --reedit-message]
 args: [commit]
-what: It wrote a note on a commit and replaced the note that was there. The commit itself did not change.
-undo: full
+what: If it succeeded, Git wrote a note on a commit, replacing an existing note if there was one. The commit itself did not change.
+undo: partial
 steps:
-  - run: git log -p refs/notes/commits
-    why: Find the old text. In the line that starts with "index", the hash before the two dots is the old note
-  - run: git notes add -f -C <old-note> {commit}
-    why: Put the old note back. If you did not name a commit, it was the one you were on
-caveat: If the log says "new file", the commit had no note before, so run `git notes remove <commit>` instead. If you pushed your notes, the copy on the server stays.
-next_time: Run `git notes append` to add to a note without replacing it.
+  - run: '# Inspect the original notes history in its verified repository and notes ref'
+    why: The original target and note event cannot be established from command text alone. Do not change notes while investigating
+caveat: Confirm that the original command succeeded and establish the exact repository, original notes ref (including configuration or environment overrides), full commit ID, and old and new note blobs for that specific history event. In the verified repository, `git notes get-ref` shows the current notes ref (not necessarily the original), and `git for-each-ref refs/notes/` lists local notes refs. Inspect the history of the verified original ref with `git log --no-ext-diff --no-textconv -p` and that full ref, matching the exact commit's path in the notes tree, not an unrelated latest diff. A branch or relative ref can move, and the force option may have created a new note. If any fact is unknown or a subsequent note change exists, leave the note unchanged. This recipe does not supply a mutating command. If you pushed your notes, the copy on the server stays.
+next_time: When intending to add to an existing note in the future, prefer append rather than forced replacement.
 source: https://git-scm.com/docs/git-notes
 examples:
   - git notes add -f -m "Tested on staging"
   - git notes add --force -m "Tested on staging" HEAD~1
 not_examples:
   - git notes add -m "Tested on staging"
-proof:
-  fill:
-    commit: |
-      echo HEAD
-    old-note: |
-      git log -1 -p refs/notes/commits | sed -n 's/^index \([0-9a-f]*\)\.\..*/\1/p'
-  setup: git init -q; git commit -q --allow-empty -m first; git notes add -m old
-  check: test "$(git notes show)" = old
