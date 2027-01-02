@@ -2,12 +2,12 @@ command: git notes add
 not_flags: [-f|--force, --ref]
 value_flags: [-m, --message, -F, --file, -C, --reuse-message, -c, --reedit-message]
 args: [commit]
-what: It attached a note to a commit. The commit itself did not change.
-undo: full
+what: If it succeeded, Git added a note to a commit or edited one that already existed. The commit itself did not change.
+undo: partial
 steps:
-  - run: git notes remove {commit}
-    why: Remove the note. If you did not name a commit, it went to the one you were on, which is HEAD if you have not moved since
-caveat: If the commit already had a note and you changed it in the editor, do not remove it. Find the old text with `git log -p refs/notes/commits`. If you pushed your notes, the copy on the server stays.
+  - run: '# Inspect the original notes history in its verified repository and notes ref'
+    why: The original target and note event cannot be established from command text alone. Do not change notes while investigating
+caveat: The command line alone cannot prove that the add succeeded, that the commit previously had no note, or that no later note changes exist. The original target may differ from today's HEAD, branch tip or relative ref. Confirm the exact repository, notes ref (including configuration or environment overrides), original full commit ID and before/after note blobs before considering manual recovery. In the verified repository, `git notes get-ref` shows the current notes ref (not necessarily the original), and `git for-each-ref refs/notes/` lists local notes refs. Inspect the history of the verified original ref with `git log --no-ext-diff --no-textconv -p` and that full ref, matching the exact commit's path in the notes tree. If any fact is unknown or a subsequent note change exists, leave the note unchanged. If you pushed your notes, the copy on the server stays.
 source: https://git-scm.com/docs/git-notes
 examples:
   - git notes add -m "Tested on staging"
@@ -17,11 +17,3 @@ not_examples:
   - git notes add -f -m "Tested on staging"
   - git notes --ref=review add -m "Looks good"
   - git notes show
-proof:
-  fill:
-    commit: |
-      echo HEAD
-  setup: git init -q; git commit -q --allow-empty -m first
-  check: |
-    test -z "$(git notes list)"
-    ! git notes show

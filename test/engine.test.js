@@ -106,6 +106,41 @@ test('a value after joined flags is not taken for a name', () => {
   assert.equal(first('git tag -amv1 v1.0').steps[0].run, 'git tag -d v1.0');
 });
 
+test('Git notes advice is read-only until the original note event is verified', () => {
+  const examples = [
+    ['git notes add -m new', 'git/notes-add'],
+    ['git notes add -m new HEAD~1', 'git/notes-add'],
+    ['git notes add -m new main', 'git/notes-add'],
+    ['git notes add', 'git/notes-add'],
+    ['git notes add -f -m new HEAD~1', 'git/notes-add-force'],
+    ['git notes add --force -m new main', 'git/notes-add-force'],
+    ['git notes add -fm new HEAD~1', 'git/notes-add-force'],
+    ['git notes add -fmnew HEAD~1', 'git/notes-add-force'],
+    ['GIT_NOTES_REF=refs/notes/review git notes add -f -m new', 'git/notes-add-force'],
+    ['git -c core.notesRef=refs/notes/review notes add -f -m new', 'git/notes-add-force'],
+    ['git -C repo notes add -fm new HEAD~1', 'git/notes-add-force'],
+    ['git -C "$repo" notes add -m new', 'git/notes-add'],
+    ['git -C "$(pickrepo)" notes add -fm new HEAD~1', 'git/notes-add-force'],
+    ['sudo git notes add -m new', 'git/notes-add'],
+  ];
+  for (const [line, id] of examples) {
+    const recipe = first(line);
+    assert.equal(recipe.id, id, line);
+    assert.equal(recipe.undo, 'partial', line);
+    assert.deepEqual(recipe.steps.map(s => s.run), [
+      '# Inspect the original notes history in its verified repository and notes ref',
+    ], line);
+    assert.match(recipe.caveat, /exact repository/i, line);
+    assert.match(recipe.caveat, /leave the note unchanged/i, line);
+    assert.match(recipe.caveat, /current notes ref \(not necessarily the original\)/i, line);
+    assert.match(recipe.caveat, /subsequent note change/i, line);
+    assert.doesNotMatch(recipe.caveat, /git notes (?:remove|add|append)|<[^>]+>/i, line);
+  }
+  for (const line of ['git notes --ref=review add -m new', 'git notes --ref=review add -f -m new']) {
+    assert.equal(lookup(line, data)[0].recipe, null);
+  }
+});
+
 test('what the shell filled in is not repeated as if it were a name', () => {
   assert.equal(first('docker stop $(docker ps -q)').steps[0].run, 'docker start <containers>');
   assert.equal(first('rm "$DIR/x"').steps[0].run, 'git restore -- <files>');
