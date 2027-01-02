@@ -100,6 +100,12 @@ test('arguments are filled in, and missing ones stay visible', () => {
   assert.equal(first('kubectl scale --replicas=0 deployment web').steps[0].run, 'kubectl describe deployment web');
 });
 
+test('a value after joined flags is not taken for a name', () => {
+  assert.equal(first('sudo useradd -ms /bin/bash bob').steps.at(-1).run, 'sudo userdel -r bob');
+  assert.equal(first('git tag -am v1 v1.0').steps[0].run, 'git tag -d v1.0');
+  assert.equal(first('git tag -amv1 v1.0').steps[0].run, 'git tag -d v1.0');
+});
+
 test('what the shell filled in is not repeated as if it were a name', () => {
   assert.equal(first('docker stop $(docker ps -q)').steps[0].run, 'docker start <containers>');
   assert.equal(first('rm "$DIR/x"').steps[0].run, 'git restore -- <files>');
